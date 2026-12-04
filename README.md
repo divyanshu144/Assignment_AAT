@@ -25,7 +25,7 @@ You do not need any technical skills to set this up. Each step takes a minute or
 1. Open your course and turn **Edit mode** on.
 2. Click **Add a block** and choose **My Study Plan**.
 
-Learners will now see the block on the course page. You will see a short summary (how many learners have a plan and how many are behind) and links to the class tools.
+Learners will now see the block on the course page. It sits in the right-hand block drawer, which Moodle closes by default for new users, so if you cannot see it, open the drawer with the button at the top right of the page. You will see a short summary (how many learners have a plan and how many are behind) and links to the class tools.
 
 ### 2. Suggest hours per week (optional)
 
@@ -67,7 +67,7 @@ All the words learners see are stored in language strings. To change them withou
 
 ## Learner guide
 
-1. On the course page, find **My Study Plan** and click **Create my plan**.
+1. On the course page, find **My Study Plan** and click **Create my plan**. The block is in the right-hand block drawer, which Moodle closes by default for new users: open it with the drawer button at the top right of the page.
 2. Choose your exam date, or tick **I haven't booked my exam yet**, then say how many hours you can study each week and click **Create my plan**. You can change these at any time.
 3. The block now shows a progress ring, whether you are on track, and **Up next**: your next three things to do. Tick an item when you finish it. The page tells you ("Marked Notes 1 as done.") and your course page shows it as done too.
 4. Click **Open my full plan** to see every week. Earlier weeks fold away into a one-line summary (for example "2 of 2 done"), this week and the weeks ahead are open, and anything you have not finished from earlier weeks is listed again under **Catch up**.
