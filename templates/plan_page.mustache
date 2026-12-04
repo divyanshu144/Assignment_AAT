@@ -115,8 +115,8 @@
     </div>
     <section class="mb-4" aria-labelledby="studyplan-summary-heading">
         <h2 id="studyplan-summary-heading" class="h4">{{#str}} planheading, block_studyplan {{/str}}</h2>
-        <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
-            <span class="badge fs-6 {{statusclass}}" data-region="studyplan-status" data-statusclass="{{statusclass}}">{{statustext}}</span>
+        <div class="d-flex flex-wrap align-items-center block-studyplan-gap mb-2">
+            <span class="badge block-studyplan-badge-large {{statusclass}}" data-region="studyplan-status" data-statusclass="{{statusclass}}">{{statustext}}</span>
             <span data-region="studyplan-percenttext">{{percenttext}}</span>
         </div>
         <div class="progress mb-3" aria-hidden="true">
@@ -146,9 +146,9 @@
         <h2 id="studyplan-weeks-heading" class="h4">{{#str}} weeksheading, block_studyplan {{/str}}</h2>
         {{#weeks}}
         <details class="block-studyplan-week mb-2 border rounded p-2"{{#open}} open{{/open}} data-week="{{week}}">
-            <summary class="fw-bold">
+            <summary class="block-studyplan-bold">
                 {{label}}
-                <span class="fw-normal text-muted">&middot; {{range}} &middot; {{planned}} &middot; <span data-region="studyplan-weekprogress" data-week="{{week}}">{{progress}}</span></span>
+                <span class="block-studyplan-normal text-muted">&middot; {{range}} &middot; {{planned}} &middot; <span data-region="studyplan-weekprogress" data-week="{{week}}">{{progress}}</span></span>
             </summary>
             <ul class="list-unstyled mb-0 mt-2">
                 {{#items}}{{> block_studyplan/activity_item }}{{/items}}
@@ -200,7 +200,7 @@
     </section>
     {{/canremind}}
     {{#hasplan}}
-        <div class="visually-hidden" aria-live="polite" data-region="studyplan-live"></div>
+        <div class="sr-only visually-hidden" aria-live="polite" data-region="studyplan-live"></div>
     {{/hasplan}}
 </div>
 {{#hasplan}}

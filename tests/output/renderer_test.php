@@ -26,23 +26,21 @@ namespace block_studyplan\output;
 #[\PHPUnit\Framework\Attributes\CoversClass(renderer::class)]
 final class renderer_test extends \advanced_testcase {
     /**
-     * Minutes and how they should read.
+     * Minutes read as hours and minutes.
      *
-     * @return array
+     * Plain loop rather than a data provider so the test runs the same on PHPUnit 9 (Moodle 4.5) and 11 (Moodle 5.x).
      */
-    public static function minutes_provider(): array {
-        return [
-            'zero' => [0, '0m'],
-            'under an hour' => [45, '45m'],
-            'one hour' => [60, '1h'],
-            'hour and a half' => [90, '1h 30m'],
-            'five hours' => [300, '5h'],
-            'six and a half hours' => [390, '6h 30m'],
+    public function test_format_minutes(): void {
+        $expected = [
+            0 => '0m',
+            45 => '45m',
+            60 => '1h',
+            90 => '1h 30m',
+            300 => '5h',
+            390 => '6h 30m',
         ];
-    }
-
-    #[\PHPUnit\Framework\Attributes\DataProvider('minutes_provider')]
-    public function test_format_minutes(int $minutes, string $expected): void {
-        $this->assertSame($expected, renderer::format_minutes($minutes));
+        foreach ($expected as $minutes => $text) {
+            $this->assertSame($text, renderer::format_minutes($minutes), "{$minutes} minutes");
+        }
     }
 }

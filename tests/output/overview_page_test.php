@@ -240,7 +240,7 @@ final class overview_page_test extends \advanced_testcase {
         $this->assertStringContainsString('No status until a plan is made', $html);
         $this->assertStringContainsString('Not booked', $html);
         // The message link's accessible name carries the learner's name.
-        $this->assertMatchesRegularExpression('/Message\s*<span class="visually-hidden">\s*Nia Noplan/', $html);
+        $this->assertMatchesRegularExpression('/Message\s*<span class="sr-only visually-hidden">\s*Nia Noplan/', $html);
     }
 
     public function test_rendered_empty_state(): void {

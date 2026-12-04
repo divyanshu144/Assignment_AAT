@@ -290,7 +290,7 @@ final class plan_service_test extends \advanced_testcase {
         $service = new plan_service($course);
         $service->create_or_replan((int) $student->id, null, 300);
 
-        if (class_exists(\core_courseformat\local\cmactions::class)) {
+        if (method_exists(\core_courseformat\local\cmactions::class, 'delete')) {
             (new \core_courseformat\local\cmactions($course))->delete((int) $removed->cmid);
         } else {
             course_delete_module($removed->cmid);

@@ -188,9 +188,9 @@ class summary_exporter {
     public function status_class(): string {
         return match ($this->summary->status) {
             'behind' => 'bg-warning text-dark',
-            'ahead', 'complete' => 'bg-success',
-            'noplan' => 'bg-secondary',
-            default => 'bg-primary',
+            'ahead', 'complete' => 'bg-success text-white',
+            'noplan' => 'bg-light text-dark border',
+            default => 'bg-primary text-white',
         };
     }
 

@@ -32,7 +32,7 @@ final class reminder_test extends \advanced_testcase {
      * @param string $timezone Timezone name.
      * @return int
      */
-    private function at(string $when, string $timezone): int {
+    private function timestamp_at(string $when, string $timezone): int {
         return (new \DateTimeImmutable($when, new \DateTimeZone($timezone)))->getTimestamp();
     }
 
@@ -63,30 +63,30 @@ final class reminder_test extends \advanced_testcase {
         $user = $this->learner('Europe/London');
         $plan = $this->plan(1);
 
-        $this->assertFalse(reminder::is_due($plan, $user, $this->at('2026-12-07 06:59', 'Europe/London')));
-        $this->assertTrue(reminder::is_due($plan, $user, $this->at('2026-12-07 07:00', 'Europe/London')));
+        $this->assertFalse(reminder::is_due($plan, $user, $this->timestamp_at('2026-12-07 06:59', 'Europe/London')));
+        $this->assertTrue(reminder::is_due($plan, $user, $this->timestamp_at('2026-12-07 07:00', 'Europe/London')));
 
         // Sunday still belongs to the week that began on 30 November.
-        $sunday = $this->at('2026-12-06 23:59', 'Europe/London');
+        $sunday = $this->timestamp_at('2026-12-06 23:59', 'Europe/London');
         $this->assertTrue(reminder::is_due($plan, $user, $sunday), 'Never sent: late, not lost');
-        $sent = $this->plan(1, $this->at('2026-11-30 07:05', 'Europe/London'));
+        $sent = $this->plan(1, $this->timestamp_at('2026-11-30 07:05', 'Europe/London'));
         $this->assertFalse(reminder::is_due($sent, $user, $sunday));
     }
 
     public function test_not_due_when_not_opted_in(): void {
         $user = $this->learner('Europe/London');
 
-        $this->assertFalse(reminder::is_due($this->plan(0), $user, $this->at('2026-12-09 10:00', 'Europe/London')));
+        $this->assertFalse(reminder::is_due($this->plan(0), $user, $this->timestamp_at('2026-12-09 10:00', 'Europe/London')));
     }
 
     public function test_not_due_twice_same_week(): void {
         $user = $this->learner('Europe/London');
-        $plan = $this->plan(1, $this->at('2026-12-07 07:05', 'Europe/London'));
+        $plan = $this->plan(1, $this->timestamp_at('2026-12-07 07:05', 'Europe/London'));
 
-        $this->assertFalse(reminder::is_due($plan, $user, $this->at('2026-12-07 08:00', 'Europe/London')));
-        $this->assertFalse(reminder::is_due($plan, $user, $this->at('2026-12-13 23:59', 'Europe/London')));
-        $this->assertFalse(reminder::is_due($plan, $user, $this->at('2026-12-14 06:59', 'Europe/London')));
-        $nextmonday = $this->at('2026-12-14 07:00', 'Europe/London');
+        $this->assertFalse(reminder::is_due($plan, $user, $this->timestamp_at('2026-12-07 08:00', 'Europe/London')));
+        $this->assertFalse(reminder::is_due($plan, $user, $this->timestamp_at('2026-12-13 23:59', 'Europe/London')));
+        $this->assertFalse(reminder::is_due($plan, $user, $this->timestamp_at('2026-12-14 06:59', 'Europe/London')));
+        $nextmonday = $this->timestamp_at('2026-12-14 07:00', 'Europe/London');
         $this->assertTrue(reminder::is_due($plan, $user, $nextmonday), 'Next Monday it is due again');
     }
 
@@ -95,22 +95,22 @@ final class reminder_test extends \advanced_testcase {
         $auckland = $this->learner('Pacific/Auckland');
         $losangeles = $this->getDataGenerator()->create_user(['timezone' => 'America/Los_Angeles']);
 
-        $aucklandplan = $this->plan(1, $this->at('2026-11-30 07:05', 'Pacific/Auckland'));
-        $this->assertFalse(reminder::is_due($aucklandplan, $auckland, $this->at('2026-12-07 06:59', 'Pacific/Auckland')));
-        $this->assertTrue(reminder::is_due($aucklandplan, $auckland, $this->at('2026-12-07 07:00', 'Pacific/Auckland')));
+        $aucklandplan = $this->plan(1, $this->timestamp_at('2026-11-30 07:05', 'Pacific/Auckland'));
+        $this->assertFalse(reminder::is_due($aucklandplan, $auckland, $this->timestamp_at('2026-12-07 06:59', 'Pacific/Auckland')));
+        $this->assertTrue(reminder::is_due($aucklandplan, $auckland, $this->timestamp_at('2026-12-07 07:00', 'Pacific/Auckland')));
         // Sunday evening in London is already Monday morning in Auckland.
-        $this->assertTrue(reminder::is_due($aucklandplan, $auckland, $this->at('2026-12-06 19:00', 'Europe/London')));
+        $this->assertTrue(reminder::is_due($aucklandplan, $auckland, $this->timestamp_at('2026-12-06 19:00', 'Europe/London')));
 
-        $laplan = $this->plan(1, $this->at('2026-11-30 07:05', 'America/Los_Angeles'));
+        $laplan = $this->plan(1, $this->timestamp_at('2026-11-30 07:05', 'America/Los_Angeles'));
         // Monday 14:59 London is 06:59 in Los Angeles: not yet.
-        $this->assertFalse(reminder::is_due($laplan, $losangeles, $this->at('2026-12-07 14:59', 'Europe/London')));
-        $this->assertTrue(reminder::is_due($laplan, $losangeles, $this->at('2026-12-07 15:00', 'Europe/London')));
+        $this->assertFalse(reminder::is_due($laplan, $losangeles, $this->timestamp_at('2026-12-07 14:59', 'Europe/London')));
+        $this->assertTrue(reminder::is_due($laplan, $losangeles, $this->timestamp_at('2026-12-07 15:00', 'Europe/London')));
     }
 
     public function test_missed_cron_sends_late_once(): void {
         $user = $this->learner('Europe/London');
-        $plan = $this->plan(1, $this->at('2026-11-30 07:05', 'Europe/London'));
-        $thursday = $this->at('2026-12-10 15:00', 'Europe/London');
+        $plan = $this->plan(1, $this->timestamp_at('2026-11-30 07:05', 'Europe/London'));
+        $thursday = $this->timestamp_at('2026-12-10 15:00', 'Europe/London');
 
         $this->assertTrue(reminder::is_due($plan, $user, $thursday), 'Cron was down on Monday, so it goes late');
 

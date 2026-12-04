@@ -50,14 +50,15 @@ final class observer_test extends \advanced_testcase {
     }
 
     /**
-     * Delete an activity the way Moodle does, using whichever API this Moodle version has.
+     * Delete an activity the way Moodle does, using whichever API this Moodle version has
+     * (cmactions::delete() is 5.x only; course_delete_module() is deprecated from 5.2).
      *
      * @param \stdClass $course The course.
      * @param int $cmid The activity.
      */
     private function delete_activity(\stdClass $course, int $cmid): void {
-        if (class_exists(\core_courseformat\formatactions::class)) {
-            \core_courseformat\formatactions::cm($course)->delete($cmid);
+        if (method_exists(\core_courseformat\local\cmactions::class, 'delete')) {
+            (new \core_courseformat\local\cmactions($course))->delete($cmid);
         } else {
             course_delete_module($cmid);
         }

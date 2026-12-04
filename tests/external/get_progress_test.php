@@ -85,7 +85,7 @@ final class get_progress_test extends \advanced_testcase {
         $this->assertSame(0, $result['percent']);
         $this->assertSame('0% of your plan complete', $result['percenttext']);
         $this->assertSame('On track', $result['statustext']);
-        $this->assertSame('bg-primary', $result['statusclass']);
+        $this->assertSame('bg-primary text-white', $result['statusclass']);
         $this->assertSame(4, $result['remaining']);
     }
 
@@ -144,7 +144,7 @@ final class get_progress_test extends \advanced_testcase {
 
         $this->assertSame(100, $result['percent']);
         $this->assertSame('All done. Brilliant work!', $result['statustext']);
-        $this->assertSame('bg-success', $result['statusclass']);
+        $this->assertSame('bg-success text-white', $result['statusclass']);
         $this->assertSame(0, $result['remaining']);
     }
 

@@ -16,7 +16,7 @@ Written for the ALFEE bookkeeping courses (long, self-paced courses that end in 
 
 ## Install
 
-Requires Moodle 4.5 or later. Developed and tested on Moodle 5.3.
+Requires Moodle 4.5 or later. Developed and tested on Moodle 4.5 and 5.3.
 
 1. Copy this folder to your Moodle site as `blocks/studyplan`. On Moodle 5.x the web root is `public/`, so the folder goes in `public/blocks/studyplan`.
 2. Log in as an administrator and go to **Site administration → Notifications**, or run `php admin/cli/upgrade.php --non-interactive` from the Moodle folder.
@@ -164,7 +164,7 @@ Permissions: `block/studyplan:plan` (students), `block/studyplan:managetimes` (e
 - **Locked activities.** Only activities the learner can currently open are included. Courses that unlock chapters in sequence will see activities join the plan (under "New in this course") once they unlock.
 - **Study times and plans.** A tutor's change to study times updates a learner's progress straight away, but moves activities between weeks only when that learner re-plans.
 - **Demo script.** See the limits in the Demo course section above.
-- Developed and tested on Moodle 5.3. The plugin declares Moodle 4.5 as the minimum, but a full test pass on 4.5 has not been done.
+- **Moodle version.** Developed and tested on Moodle 4.5 and 5.3 (PHPUnit and Behat on both). On 4.5 the plugin folder is `blocks/studyplan`; on 5.x it is `public/blocks/studyplan`.
 
 ## Future improvements
 
