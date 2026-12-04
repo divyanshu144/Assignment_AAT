@@ -24,7 +24,7 @@ Requires Moodle 4.5 or later. Developed and tested on Moodle 4.5 and 5.3.
 2. Log in as an administrator and go to **Site administration → Notifications**, or run `php admin/cli/upgrade.php --non-interactive` from the Moodle folder.
 3. Make sure **Enable completion tracking** is on for the course (**Course settings → Completion tracking**).
 
-The block can only be added to course pages, and only once per course.
+On a course it can be added once. Learners can also add it to their own Dashboard (see the learner guide below).
 
 ## Tutor guide
 
@@ -81,7 +81,7 @@ When someone is behind, a **Message learners who are behind** button appears on 
 2. Write your message (up to 2000 characters) and click **Send message**.
 3. You are taken back to the overview and told how many learners were messaged, and how many could not be (for example because they have blocked messages from you).
 
-The message is sent as your own private message, not from the system, so a learner's reply comes straight to you in Moodle's messages. The list of recipients is worked out again when you click Send, so it is always up to date, and in a course with separate groups it only includes learners in your groups. You need permission to send messages (`moodle/site:sendmessage`) as well as to view the class overview. If messaging is switched off on the site, the page says so.
+The message is sent as your own private message, not from the system, so a learner's reply comes straight to you in Moodle's messages. The list of recipients is worked out again when you click Send, so it is always up to date, and in a course with separate groups it only includes learners in your groups. If you cannot see the button, ask your Moodle administrator for permission to send messages. If messaging is switched off on the site, the page says so.
 
 ### 7. Reusing a course
 
@@ -91,7 +91,6 @@ Teachers often reset or copy a course for each new class. Here is what happens t
 - **Backup, copy and restore:** your study times and suggested hours travel with the course. Learners' plans never do, because they are personal. If you restore into a course that already has the block, that course keeps its own study times.
 
 ### 8. Change the wording
-### 6. Change the wording
 
 All the words learners see are stored in language strings. To change them without any code, go to **Site administration → Language → Language customisation**, choose the language, open the `block_studyplan` component, find the text and change it.
 
@@ -116,6 +115,7 @@ The reminder is **off until you turn it on**. On your plan page, find **Weekly r
 - It arrives around 7am on Monday, in your own time zone, once a week.
 - It lists anything you still need to catch up on first, then this week's items with their times, the time planned for the week, how you are doing and a link to your plan.
 - You do not get one if your exam date has passed or there is nothing left in your plan.
+- No reminder is sent for a course where the tutor has hidden the block, or where your enrolment is not active.
 - To stop it, untick the box and save, or turn it off in Moodle's notification preferences (**Preferences → Notifications**, "Weekly study reminder"), where you can also choose popup or email.
 
 ### Study plans on your Dashboard
@@ -209,7 +209,7 @@ Permissions: `block/studyplan:plan` (students), `block/studyplan:managetimes` (e
 - **Study times and plans.** A tutor's change to study times updates a learner's progress straight away, but moves activities between weeks only when that learner re-plans.
 - **Reminders and opt-in timing.** Reminders depend on Moodle's cron running (the task runs hourly, at five past). A learner who turns the reminder on part-way through a week gets that week's reminder within the hour, not the following Monday, because the Monday 7am time has already passed.
 - **Automatic test runs.** The GitHub Actions workflow in `.github/workflows/ci.yml` only runs once the repository is pushed to GitHub, so the badge at the top shows nothing useful until then.
-- **Dashboard.** It shows only courses that are visible to the learner, where they are an enrolled student and the Study Plan block is shown (not hidden) on the course page. It is a summary with no tick boxes.
+- **Dashboard.** It shows only courses that are visible to the learner, where they are enrolled with permission to have a plan (normally students) and the Study Plan block is shown (not hidden) on the course page. It is a summary with no tick boxes.
 - **Demo script.** See the limits in the Demo course section above.
 - **Moodle version.** Developed and tested on Moodle 4.5 and 5.3 (PHPUnit and Behat on both). On 4.5 the plugin folder is `blocks/studyplan`; on 5.x it is `public/blocks/studyplan`.
 
