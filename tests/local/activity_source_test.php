@@ -268,6 +268,74 @@ final class activity_source_test extends \advanced_testcase {
         $this->assertNotContains((int) $hidden->cmid, $trackable);
     }
 
+    public function test_completed_agrees_with_core_for_every_learner_and_state(): void {
+        [$course, $student] = $this->setup_course();
+        $gen = $this->getDataGenerator();
+        $other = $gen->create_user();
+        $gen->enrol_user($other->id, $course->id, 'student');
+        $none = $gen->create_user();
+        $gen->enrol_user($none->id, $course->id, 'student');
+        $states = [
+            COMPLETION_INCOMPLETE,
+            COMPLETION_COMPLETE,
+            COMPLETION_COMPLETE_PASS,
+            COMPLETION_COMPLETE_FAIL,
+        ];
+        $modules = [];
+        foreach ($states as $state) {
+            $module = $this->add_module('page', $course);
+            $this->set_completion($module, $student, $state, 1000 + $state);
+            // The other learner has the states the other way round, so the two cannot be mixed up.
+            $this->set_completion($module, $other, $states[(count($states) - 1) - array_search($state, $states)], 5000);
+            $modules[] = $module;
+        }
+        $elsewhere = $gen->create_course(['enablecompletion' => 1]);
+        $outside = $this->add_module('page', $elsewhere);
+        $this->set_completion($outside, $student, COMPLETION_COMPLETE);
+
+        $completed = activity_source::completed($course, [(int) $student->id, (int) $other->id, (int) $none->id]);
+
+        $this->assertSame([(int) $student->id, (int) $other->id, (int) $none->id], array_keys($completed));
+        $this->assertSame([], $completed[(int) $none->id]);
+        $info = new \completion_info($course);
+        $modinfo = get_fast_modinfo($course);
+        foreach ([$student, $other] as $user) {
+            foreach ($modules as $module) {
+                $cm = $modinfo->get_cm($module->cmid);
+                $state = (int) $info->get_data($cm, false, (int) $user->id)->completionstate;
+                $done = $state === COMPLETION_COMPLETE || $state === COMPLETION_COMPLETE_PASS;
+                $this->assertSame(
+                    $done,
+                    isset($completed[(int) $user->id][(int) $module->cmid]),
+                    "State $state for user $user->id"
+                );
+            }
+        }
+        // Only this course, and the time it was recorded.
+        $this->assertSame([(int) $modules[1]->cmid => 1001, (int) $modules[2]->cmid => 1002], $completed[(int) $student->id]);
+        $this->assertSame([], activity_source::completed($course, []));
+    }
+
+    public function test_for_user_with_preloaded_data_matches_loading_it_itself(): void {
+        [$course, $student] = $this->setup_course();
+        $done = $this->add_module('page', $course);
+        $failed = $this->add_module('page', $course);
+        $this->add_module('page', $course);
+        $this->add_module('quiz', $course, ['timelimit' => 1500]);
+        $this->set_completion($done, $student, COMPLETION_COMPLETE);
+        $this->set_completion($failed, $student, COMPLETION_COMPLETE_FAIL);
+        (new times_repository())->set($course->id, [(int) $done->cmid => 7], 2);
+        $completed = activity_source::completed($course, [(int) $student->id])[(int) $student->id];
+
+        $preloaded = activity_source::for_user($course, (int) $student->id, $completed, activity_source::times($course));
+
+        $this->assertEquals(activity_source::for_user($course, (int) $student->id), $preloaded);
+        $byid = array_column($preloaded, null, 'cmid');
+        $this->assertTrue($byid[(int) $done->cmid]->complete);
+        $this->assertFalse($byid[(int) $failed->cmid]->complete);
+        $this->assertSame(7, $byid[(int) $done->cmid]->minutes);
+    }
+
     public function test_last_completed_returns_latest_time_of_completed_cms(): void {
         [$course, $student] = $this->setup_course();
         $one = $this->add_module('page', $course);
@@ -278,16 +346,20 @@ final class activity_source_test extends \advanced_testcase {
         $this->set_completion($three, $student, COMPLETION_COMPLETE_FAIL, 3000);
         $cmids = [(int) $one->cmid, (int) $two->cmid, (int) $three->cmid];
 
-        $this->assertSame(2000, activity_source::last_completed($course, (int) $student->id, $cmids));
-        $this->assertSame(1000, activity_source::last_completed($course, (int) $student->id, [(int) $one->cmid]));
+        $completed = activity_source::completed($course, [(int) $student->id])[(int) $student->id];
+
+        $this->assertSame(2000, activity_source::last_completed($completed, $cmids));
+        $this->assertSame(1000, activity_source::last_completed($completed, [(int) $one->cmid]));
     }
 
     public function test_last_completed_null_when_nothing_complete(): void {
         [$course, $student] = $this->setup_course();
         $page = $this->add_module('page', $course);
 
-        $this->assertNull(activity_source::last_completed($course, (int) $student->id, []));
-        $this->assertNull(activity_source::last_completed($course, (int) $student->id, [(int) $page->cmid]));
+        $completed = activity_source::completed($course, [(int) $student->id])[(int) $student->id];
+
+        $this->assertNull(activity_source::last_completed($completed, []));
+        $this->assertNull(activity_source::last_completed($completed, [(int) $page->cmid]));
     }
 
     public function test_with_week_returns_new_instance(): void {

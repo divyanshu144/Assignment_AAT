@@ -75,17 +75,24 @@ class activity_source {
      * Activities in a plan for a learner, in course order.
      *
      * Included when available to the learner, not a label, completion tracked, and worth more than
-     * zero minutes.
+     * zero minutes. An activity is done when the learner's completion state is complete or complete
+     * with a pass; a failed attempt, or no record at all, is not done.
+     *
+     * Callers working through many learners can load what is shared or cheap to fetch in bulk once
+     * and pass it in: {@see self::completed()} and {@see self::times()}. Without them each is loaded
+     * for just this learner and course.
      *
      * @param \stdClass $course The course.
      * @param int $userid The learner.
+     * @param int[]|null $completed This learner's done activities (cmid => time), from completed().
+     * @param array|null $times The course's minutes inputs, from times().
      * @return activity[]
      */
-    public static function for_user(\stdClass $course, int $userid): array {
+    public static function for_user(\stdClass $course, int $userid, ?array $completed = null, ?array $times = null): array {
         $modinfo = get_fast_modinfo($course, $userid);
         $completion = new \completion_info($course);
-        $tutortimes = (new times_repository())->get((int) $course->id);
-        $quizlimits = self::quiz_time_limits($course, $modinfo);
+        $completed ??= self::completed($course, [$userid])[$userid];
+        ['tutor' => $tutortimes, 'quiz' => $quizlimits] = $times ?? self::times($course);
         $sectionnames = [];
 
         $activities = [];
@@ -97,11 +104,60 @@ class activity_source {
             if ($minutes <= 0) {
                 continue;
             }
-            $state = (int) $completion->get_data($cm, false, $userid)->completionstate;
-            $complete = $state === COMPLETION_COMPLETE || $state === COMPLETION_COMPLETE_PASS;
-            $activities[] = self::build($course, $cm, $minutes, $complete, $sectionnames);
+            $activities[] = self::build($course, $cm, $minutes, isset($completed[$cm->id]), $sectionnames);
         }
         return $activities;
+    }
+
+    /**
+     * Which activities learners have done, for any number of learners, in one query.
+     *
+     * Moodle only caches completion for the signed-in user, so asking it learner by learner costs a
+     * query per activity per learner. This is the one place the "done" rule lives: complete or
+     * complete with a pass. A failed attempt, in progress or no record at all is simply absent.
+     *
+     * @param \stdClass $course The course.
+     * @param int[] $userids The learners.
+     * @return array[] For each requested learner (even with nothing done): cmid => time completed.
+     */
+    public static function completed(\stdClass $course, array $userids): array {
+        global $DB;
+
+        $done = array_fill_keys($userids, []);
+        if (!$userids) {
+            return $done;
+        }
+        [$usersql, $userparams] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, 'user');
+        [$statesql, $stateparams] = $DB->get_in_or_equal(
+            [COMPLETION_COMPLETE, COMPLETION_COMPLETE_PASS],
+            SQL_PARAMS_NAMED,
+            'state'
+        );
+        $sql = "SELECT cmc.id, cmc.userid, cmc.coursemoduleid, cmc.timemodified
+                  FROM {course_modules_completion} cmc
+                  JOIN {course_modules} cm ON cm.id = cmc.coursemoduleid
+                 WHERE cm.course = :courseid
+                   AND cmc.userid $usersql
+                   AND cmc.completionstate $statesql";
+        foreach ($DB->get_recordset_sql($sql, ['courseid' => $course->id] + $userparams + $stateparams) as $row) {
+            $done[(int) $row->userid][(int) $row->coursemoduleid] = (int) $row->timemodified;
+        }
+        return $done;
+    }
+
+    /**
+     * What decides an activity's study minutes besides its type: the tutor's times and quiz time limits.
+     *
+     * Both are per course, not per learner, so load them once for a whole class.
+     *
+     * @param \stdClass $course The course.
+     * @return array The 'tutor' (cmid => minutes) and 'quiz' (quiz instance id => time limit in seconds) maps.
+     */
+    public static function times(\stdClass $course): array {
+        return [
+            'tutor' => (new times_repository())->get((int) $course->id),
+            'quiz' => self::quiz_time_limits($course, get_fast_modinfo($course)),
+        ];
     }
 
     /**
@@ -136,35 +192,13 @@ class activity_source {
     /**
      * When the learner last completed any of the given activities.
      *
-     * @param \stdClass $course The course.
-     * @param int $userid The learner.
+     * @param int[] $completed A learner's done activities (cmid => time), from completed().
      * @param int[] $cmids Activities to look at.
      * @return int|null Timestamp, or null if none is complete.
      */
-    public static function last_completed(\stdClass $course, int $userid, array $cmids): ?int {
-        global $DB;
-
-        if (!$cmids) {
-            return null;
-        }
-        [$cminsql, $cmparams] = $DB->get_in_or_equal($cmids, SQL_PARAMS_NAMED, 'cm');
-        [$statesql, $stateparams] = $DB->get_in_or_equal(
-            [COMPLETION_COMPLETE, COMPLETION_COMPLETE_PASS],
-            SQL_PARAMS_NAMED,
-            'state'
-        );
-        $sql = "SELECT MAX(cmc.timemodified)
-                  FROM {course_modules_completion} cmc
-                  JOIN {course_modules} cm ON cm.id = cmc.coursemoduleid
-                 WHERE cmc.userid = :userid
-                   AND cm.course = :courseid
-                   AND cmc.coursemoduleid $cminsql
-                   AND cmc.completionstate $statesql";
-        $latest = $DB->get_field_sql(
-            $sql,
-            ['userid' => $userid, 'courseid' => $course->id] + $cmparams + $stateparams
-        );
-        return $latest === null || $latest === false ? null : (int) $latest;
+    public static function last_completed(array $completed, array $cmids): ?int {
+        $times = array_intersect_key($completed, array_flip($cmids));
+        return $times ? max($times) : null;
     }
 
     /**

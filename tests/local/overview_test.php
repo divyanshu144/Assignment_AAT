@@ -353,4 +353,82 @@ final class overview_test extends \advanced_testcase {
 
         $this->assertSame($readswithfewlearners, $readswithmanylearners);
     }
+
+    /**
+     * The statements that read from the database while some work runs.
+     *
+     * Moodle's cache flag lookups are left out: when run from the command line, as PHPUnit does,
+     * core checks them again for every capability check on someone else's behalf, once per activity,
+     * which a web request never does.
+     *
+     * @param callable $work What to run.
+     * @return string[] The SQL of each read.
+     */
+    private function reads_during(callable $work): array {
+        global $DB;
+        ob_start();
+        $DB->set_debug(true);
+        try {
+            $work();
+        } finally {
+            $DB->set_debug(false);
+            $output = ob_get_clean();
+        }
+        $reads = [];
+        foreach (preg_split('/^-{32}\R/m', $output) as $chunk) {
+            $chunk = trim($chunk);
+            if (preg_match('/^(SELECT|DECLARE)\b/', $chunk) && !str_contains($chunk, 'cache_flags')) {
+                $reads[] = $chunk;
+            }
+        }
+        return $reads;
+    }
+
+    /**
+     * Add learners to the class, each with some activity done.
+     *
+     * @param int $count How many learners.
+     */
+    private function add_learners(int $count): void {
+        $gen = $this->getDataGenerator();
+        for ($i = 0; $i < $count; $i++) {
+            $user = $gen->create_user();
+            $gen->enrol_user($user->id, $this->course->id, 'student');
+            $this->complete_first_activity($user);
+        }
+    }
+
+    public function test_rows_read_completion_once_however_many_learners_and_activities(): void {
+        $this->setup_class();
+        $gen = $this->getDataGenerator();
+        for ($i = 0; $i < 9; $i++) {
+            $gen->create_module('page', ['course' => $this->course->id, 'completion' => COMPLETION_TRACKING_MANUAL]);
+        }
+        $this->add_learners(6);
+
+        $reads = $this->reads_during(fn() => overview::rows($this->course, 'all', 0));
+
+        // Eleven learners and twelve activities, one read of completion: not one per learner per activity.
+        $this->assertCount(1, array_filter($reads, fn(string $sql) => str_contains($sql, 'course_modules_completion')));
+    }
+
+    public function test_rows_reads_grow_by_a_few_per_learner_not_per_activity(): void {
+        $this->setup_class();
+        $gen = $this->getDataGenerator();
+        for ($i = 0; $i < 12; $i++) {
+            $gen->create_module('page', ['course' => $this->course->id, 'completion' => COMPLETION_TRACKING_MANUAL]);
+        }
+        $count = fn() => count($this->reads_during(fn() => overview::rows($this->course, 'all', 0)));
+        $count();
+        $fewlearners = $count();
+        $extra = 4;
+        $this->add_learners($extra);
+
+        $count();
+        $manylearners = $count();
+
+        // Each extra learner costs a few reads (their timezone and plan), where asking core for each
+        // learner's completion would cost one per activity: fifteen here.
+        $this->assertLessThanOrEqual($fewlearners + $extra * 5, $manylearners);
+    }
 }

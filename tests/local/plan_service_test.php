@@ -308,4 +308,49 @@ final class plan_service_test extends \advanced_testcase {
         // The ring counts the new activity too: nothing done of four.
         $this->assertSame(0, $summary->percent);
     }
+
+    public function test_summaries_match_a_summary_for_each_learner(): void {
+        global $DB;
+        [$course, $first] = $this->setup_course();
+        $gen = $this->getDataGenerator();
+        $second = $gen->create_user(['timezone' => 'Europe/London']);
+        $third = $gen->create_user(['timezone' => 'Europe/London']);
+        $gen->enrol_user($second->id, $course->id, 'student');
+        $gen->enrol_user($third->id, $course->id, 'student');
+        $modules = [];
+        for ($i = 0; $i < 4; $i++) {
+            $modules[] = $this->add_module('page', $course);
+        }
+        $service = new plan_service($course);
+        foreach ([$first, $second] as $learner) {
+            $service->create_or_replan((int) $learner->id, null, 300);
+        }
+        $this->clock->bump(8 * DAYSECS);
+        // The first learner has done one and failed one, the second has done everything, the third has no plan.
+        $this->tick($course, $modules[0], $first);
+        $DB->insert_record('course_modules_completion', (object) [
+            'coursemoduleid' => $modules[1]->cmid,
+            'userid' => $first->id,
+            'completionstate' => COMPLETION_COMPLETE_FAIL,
+            'overrideby' => null,
+            'timemodified' => $this->clock->time(),
+        ]);
+        foreach ($modules as $module) {
+            $this->tick($course, $module, $second);
+        }
+        $ids = [(int) $first->id, (int) $second->id, (int) $third->id];
+
+        $summaries = $service->summaries($ids);
+
+        $this->assertSame($ids, array_keys($summaries));
+        foreach ($ids as $id) {
+            $this->assertEquals($service->summary($id), $summaries[$id]);
+        }
+        $this->assertSame(25, $summaries[$ids[0]]->percent);
+        $this->assertSame(3, $summaries[$ids[0]]->remaining);
+        $this->assertSame('behind', $summaries[$ids[0]]->status);
+        $this->assertSame(100, $summaries[$ids[1]]->percent);
+        $this->assertSame('noplan', $summaries[$ids[2]]->status);
+        $this->assertSame([], $service->summaries([]));
+    }
 }

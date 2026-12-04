@@ -149,7 +149,7 @@ Permissions: `block/studyplan:plan` (students), `block/studyplan:managetimes` (e
 
 ## Known limitations
 
-- **Class size.** The class overview and the teacher's block each work out one summary per learner on every page view. That is fine for ordinary class sizes. For very large courses a single bulk query (or stored results) would be better.
+- **Class size.** The class overview and the teacher's block each work out one summary per learner on every page view. Completion for the whole class is read in one query, but each learner still costs a few more (their plan and Moodle's own access checks). That is fine for ordinary class sizes. For very large courses, stored results would be better.
 - **Hidden activities** are not listed on the study times page, so a tutor cannot set a time for an activity until it is visible. Hidden activities are also kept out of every learner's plan.
 - **Locked activities.** Only activities the learner can currently open are included. Courses that unlock chapters in sequence will see activities join the plan (under "New in this course") once they unlock.
 - **Study times and plans.** A tutor's change to study times updates a learner's progress straight away, but moves activities between weeks only when that learner re-plans.

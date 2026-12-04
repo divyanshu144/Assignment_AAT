@@ -77,11 +77,42 @@ class plan_service {
      * @return summary
      */
     public function summary(int $userid): summary {
+        return $this->summaries([$userid])[$userid];
+    }
+
+    /**
+     * How each of several learners is doing, right now.
+     *
+     * Gives exactly what summary() gives for each learner, but loads completion for all of them in one
+     * query and the course's study times once, so the cost does not grow with learners times activities.
+     *
+     * @param int[] $userids The learners.
+     * @return summary[] Keyed by user id.
+     */
+    public function summaries(array $userids): array {
+        $completed = activity_source::completed($this->course, $userids);
+        $times = activity_source::times($this->course);
+        $summaries = [];
+        foreach ($userids as $userid) {
+            $summaries[$userid] = $this->build_summary($userid, $completed[$userid], $times);
+        }
+        return $summaries;
+    }
+
+    /**
+     * Work out how one learner is doing.
+     *
+     * @param int $userid The learner.
+     * @param int[] $done The learner's done activities (cmid => time), from activity_source::completed().
+     * @param array $times The course's minutes inputs, from activity_source::times().
+     * @return summary
+     */
+    private function build_summary(int $userid, array $done, array $times): summary {
         $now = $this->now();
         $tz = $this->timezone($userid);
 
         $activities = [];
-        foreach (activity_source::for_user($this->course, $userid) as $activity) {
+        foreach (activity_source::for_user($this->course, $userid, $done, $times) as $activity) {
             $activities[$activity->cmid] = $activity;
         }
         $totalminutes = 0;
@@ -96,7 +127,7 @@ class plan_service {
         }
         $remainingcount = count($activities) - count($completed);
         $percent = $totalminutes > 0 ? min(100, max(0, (int) round(100 * $doneminutes / $totalminutes))) : 0;
-        $lastcompleted = activity_source::last_completed($this->course, $userid, array_keys($activities));
+        $lastcompleted = activity_source::last_completed($done, array_keys($activities));
 
         $plan = $this->plans->get($userid, (int) $this->course->id);
         if (!$plan) {
@@ -119,7 +150,6 @@ class plan_service {
         $currentweek = planner::current_week((int) $plan->startdate, $now, $tz);
         $track = planner::track($planned, $completed, $currentweek);
 
-        $done = array_flip($completed);
         $catchup = [];
         $newactivities = [];
         $remaining = [];

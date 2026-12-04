@@ -52,10 +52,11 @@ final class overview {
         if (!in_array($filter, self::FILTERS, true)) {
             throw new \coding_exception('Unknown overview filter: ' . $filter);
         }
-        $service = new plan_service($course);
+        $learners = self::learners($course, $groupid);
+        $summaries = (new plan_service($course))->summaries(array_map('intval', array_keys($learners)));
         $rows = [];
-        foreach (self::learners($course, $groupid) as $learner) {
-            $summary = $service->summary((int) $learner->id);
+        foreach ($learners as $learner) {
+            $summary = $summaries[(int) $learner->id];
             if (
                 ($filter === 'behind' && $summary->status !== 'behind')
                 || ($filter === 'noplan' && $summary->hasplan)
@@ -96,10 +97,9 @@ final class overview {
         $learners = self::learners($course, $groupid, 'u.id');
         $holders = array_intersect_key((new plan_repository())->get_for_course((int) $course->id), $learners);
 
-        $service = new plan_service($course);
         $behind = 0;
-        foreach (array_keys($holders) as $userid) {
-            if ($service->summary($userid)->status === 'behind') {
+        foreach ((new plan_service($course))->summaries(array_keys($holders)) as $summary) {
+            if ($summary->status === 'behind') {
                 $behind++;
             }
         }
