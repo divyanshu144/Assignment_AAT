@@ -117,4 +117,81 @@ final class observer_test extends \advanced_testcase {
         $this->assertNotNull((new plan_repository())->get((int) $learner->id, (int) $course->id));
         $this->assertSame(2, $DB->count_records('block_studyplan_item'));
     }
+
+    /**
+     * Reset a course's user data the way the "Reset course" page does.
+     *
+     * @param \stdClass $course The course.
+     * @param array $options Reset options, such as ['reset_completion' => 1].
+     */
+    private function reset_course(\stdClass $course, array $options): void {
+        $data = (object) ($options + ['id' => $course->id]);
+        reset_course_userdata($data);
+    }
+
+    public function test_reset_with_completion_deletes_plans(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$course, $learner] = $this->make_course_with_plan();
+
+        $this->reset_course($course, ['reset_completion' => 1]);
+
+        $this->assertNull((new plan_repository())->get((int) $learner->id, (int) $course->id));
+        $this->assertSame(0, $DB->count_records('block_studyplan_plan', ['courseid' => $course->id]));
+        $this->assertSame(0, $DB->count_records('block_studyplan_item'));
+    }
+
+    public function test_reset_with_unenrol_deletes_plans(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$course, $learner] = $this->make_course_with_plan();
+        $studentroleid = (int) $DB->get_field('role', 'id', ['shortname' => 'student']);
+
+        $this->reset_course($course, ['unenrol_users' => [$studentroleid]]);
+
+        $this->assertNull((new plan_repository())->get((int) $learner->id, (int) $course->id));
+        $this->assertSame(0, $DB->count_records('block_studyplan_item'));
+    }
+
+    public function test_reset_dates_only_keeps_plans(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$course, $learner] = $this->make_course_with_plan();
+
+        // Options that neither delete completion data nor unenrol anyone, including an empty unenrol list.
+        $this->reset_course($course, ['reset_events' => 1, 'reset_notes' => 1, 'unenrol_users' => []]);
+
+        $plans = new plan_repository();
+        $plan = $plans->get((int) $learner->id, (int) $course->id);
+        $this->assertNotNull($plan);
+        $this->assertCount(2, $plans->get_items((int) $plan->id));
+        $this->assertSame(2, $DB->count_records('block_studyplan_item'));
+    }
+
+    public function test_reset_keeps_tutor_times(): void {
+        $this->resetAfterTest();
+        [$course, $learner, $cmids] = $this->make_course_with_plan();
+        $roleid = (int) $this->getDataGenerator()->create_role();
+
+        $this->reset_course($course, ['reset_completion' => 1, 'unenrol_users' => [$roleid]]);
+
+        $this->assertNull((new plan_repository())->get((int) $learner->id, (int) $course->id));
+        $this->assertSame([$cmids[0] => 25, $cmids[1] => 25], (new times_repository())->get((int) $course->id));
+    }
+
+    public function test_reset_other_course_untouched(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$course] = $this->make_course_with_plan();
+        [$other, $otherlearner, $othercmids] = $this->make_course_with_plan();
+
+        $this->reset_course($course, ['reset_completion' => 1]);
+
+        $plans = new plan_repository();
+        $otherplan = $plans->get((int) $otherlearner->id, (int) $other->id);
+        $this->assertNotNull($otherplan);
+        $this->assertEqualsCanonicalizing($othercmids, array_keys($plans->get_items((int) $otherplan->id)));
+        $this->assertSame(2, $DB->count_records('block_studyplan_item'));
+        $this->assertSame([$othercmids[0] => 25, $othercmids[1] => 25], (new times_repository())->get((int) $other->id));
+    }
 }

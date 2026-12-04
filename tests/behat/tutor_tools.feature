@@ -189,3 +189,59 @@ Feature: A tutor sets study times and sees how the class is doing
     Then I should see "Messaging is turned off on this site"
     And I should not see "Message sent to"
     And "Send message" "button" should not exist
+
+  @javascript
+  Scenario: Resetting a course with completion data deleted clears study plans but keeps study times
+    Given the following "blocks" exist:
+      | blockname | contextlevel | reference | pagetypepattern | defaultregion |
+      | studyplan | Course       | C1        | course-view-*   | side-pre      |
+    # Moodle's course reset needs a graded activity to work on; it is not in the plan (no completion).
+    And the following "activity" exists:
+      | activity | assign           |
+      | course   | C1               |
+      | name     | Reset assignment |
+    And the following "block_studyplan > plans" exist:
+      | course | user     | hours | weeksago |
+      | C1     | student1 | 5     | 0        |
+    And I am on the "Course 1" course page logged in as teacher1
+    And I click on "Set study times" "link" in the "My Study Plan" "block"
+    And I set the field "Notes 1 (Page, default 20 min)" to "33"
+    And I press "Save changes"
+    When I am on the "Course 1" "reset" page
+    And I expand all fieldsets
+    And I set the field "Completion data" to "1"
+    And I set the field "Unenrol users" to ""
+    And I click on "Reset course" "button"
+    And I click on "Reset course" "button" in the "Reset course?" "dialogue"
+    And I click on "Continue" "button"
+    And I log out
+    And I am on the "Course 1" course page logged in as student1
+    Then I should see "Know exactly what to study each week until your exam." in the "My Study Plan" "block"
+    And I should not see "On track" in the "My Study Plan" "block"
+    When I log out
+    And I am on the "Course 1" course page logged in as teacher1
+    And I click on "Set study times" "link" in the "My Study Plan" "block"
+    Then the field "Notes 1 (Page, default 20 min)" matches value "33"
+
+  @javascript
+  Scenario: Resetting only dates and notes keeps study plans
+    Given the following "blocks" exist:
+      | blockname | contextlevel | reference | pagetypepattern | defaultregion |
+      | studyplan | Course       | C1        | course-view-*   | side-pre      |
+    And the following "block_studyplan > plans" exist:
+      | course | user     | hours | weeksago |
+      | C1     | student1 | 5     | 0        |
+    # Moodle's course reset needs a graded activity to work on; it is not in the plan (no completion).
+    And the following "activity" exists:
+      | activity | assign           |
+      | course   | C1               |
+      | name     | Reset assignment |
+    And I am on the "Course 1" "reset" page logged in as teacher1
+    And I expand all fieldsets
+    And I set the field "Unenrol users" to ""
+    And I click on "Reset course" "button"
+    And I click on "Reset course" "button" in the "Reset course?" "dialogue"
+    And I click on "Continue" "button"
+    When I log out
+    And I am on the "Course 1" course page logged in as student1
+    Then I should see "On track" in the "My Study Plan" "block"

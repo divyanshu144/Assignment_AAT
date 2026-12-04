@@ -69,6 +69,8 @@ Use the buttons at the top to show **All**, **Behind** or **No plan yet**. Learn
 
 The page is read-only: nothing is changed from here.
 
+**Reusing a course:** when you reset a course, learners' study plans are cleared if the reset deletes completion data or unenrols users (the usual start-a-new-class reset); your study times are kept, and a reset that only moves dates leaves plans as they are.
+
 ### 6. Change the wording
 
 All the words learners see are stored in language strings. To change them without any code, go to **Site administration → Language → Language customisation**, choose the language, open the `block_studyplan` component, find the text and change it.

@@ -30,6 +30,10 @@ $observers = [
         'callback' => '\block_studyplan\observer::course_deleted',
     ],
     [
+        'eventname' => '\core\event\course_reset_ended',
+        'callback' => '\block_studyplan\observer::course_reset_ended',
+    ],
+    [
         'eventname' => '\core\event\course_module_deleted',
         'callback' => '\block_studyplan\observer::course_module_deleted',
     ],

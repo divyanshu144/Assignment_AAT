@@ -20,7 +20,7 @@ use block_studyplan\local\plan_repository;
 use block_studyplan\local\times_repository;
 
 /**
- * Keeps the block's tables tidy when courses and activities are deleted.
+ * Keeps the block's tables tidy when courses and activities are deleted or a course is reset.
  *
  * Removing the block from a course does not call these: learners keep their plans, which show again if
  * the block is added back.
@@ -38,6 +38,22 @@ final class observer {
     public static function course_deleted(\core\event\course_deleted $event): void {
         (new plan_repository())->delete_for_course((int) $event->objectid);
         (new times_repository())->delete_for_course((int) $event->objectid);
+    }
+
+    /**
+     * A course was reset: when the reset deleted completion data or unenrolled users, plans no longer match
+     * the course, so remove them. Study times are course content and stay.
+     *
+     * Moodle passes the reset form's values as an array, where `reset_completion` is set by its checkbox and
+     * `unenrol_users` lists the role ids whose users are unenrolled.
+     *
+     * @param \core\event\course_reset_ended $event The event.
+     */
+    public static function course_reset_ended(\core\event\course_reset_ended $event): void {
+        $options = $event->other['reset_options'];
+        if (!empty($options['reset_completion']) || !empty($options['unenrol_users'])) {
+            (new plan_repository())->delete_for_course((int) $event->courseid);
+        }
     }
 
     /**
