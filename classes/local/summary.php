@@ -20,7 +20,8 @@ namespace block_studyplan\local;
  * Everything a view needs to know about one learner's study plan, worked out at a point in time.
  *
  * Immutable. Built by plan_service::summary() and rendered by the block, the full-plan page and
- * the tutor overview, so all three always agree.
+ * the tutor overview, so all three always agree. Every field has a default (the "no plan" state), so
+ * callers use named arguments and name only the fields that matter.
  *
  * @package    block_studyplan
  * @copyright  2026 Divyanshu Charak
@@ -34,6 +35,7 @@ final class summary {
      * @param bool $hasactivities Whether the course has any activities that can be planned for them.
      * @param string $status noplan, ontrack, behind, ahead or complete.
      * @param int $percent Minutes done over minutes of all included activities, 0 to 100.
+     * @param int $remaining Included activities that are not done yet.
      * @param int $behindcount Planned items from earlier weeks that are not done.
      * @param int $behindminutes Minutes in those items.
      * @param int $aheadcount Done items planned for later weeks.
@@ -55,47 +57,49 @@ final class summary {
      */
     public function __construct(
         /** @var bool Whether the learner has a plan. */
-        public readonly bool $hasplan,
+        public readonly bool $hasplan = false,
         /** @var bool Whether there is anything to plan. */
-        public readonly bool $hasactivities,
+        public readonly bool $hasactivities = false,
         /** @var string noplan, ontrack, behind, ahead or complete. */
-        public readonly string $status,
+        public readonly string $status = 'noplan',
         /** @var int Percent of study minutes done, 0 to 100. */
-        public readonly int $percent,
+        public readonly int $percent = 0,
+        /** @var int Activities still to do. */
+        public readonly int $remaining = 0,
         /** @var int Overdue incomplete items. */
-        public readonly int $behindcount,
+        public readonly int $behindcount = 0,
         /** @var int Minutes in the overdue items. */
-        public readonly int $behindminutes,
+        public readonly int $behindminutes = 0,
         /** @var int Done items planned for later weeks. */
-        public readonly int $aheadcount,
+        public readonly int $aheadcount = 0,
         /** @var int Current week number. */
-        public readonly int $currentweek,
+        public readonly int $currentweek = 0,
         /** @var int Minutes still to do this week, overdue included. */
-        public readonly int $thisweekminutes,
+        public readonly int $thisweekminutes = 0,
         /** @var int|null Exam date. */
-        public readonly ?int $examdate,
+        public readonly ?int $examdate = null,
         /** @var string none, oncourse, short or passed. */
-        public readonly string $examstate,
+        public readonly string $examstate = 'none',
         /** @var int|null Weeks until the exam week. */
-        public readonly ?int $examweeksleft,
+        public readonly ?int $examweeksleft = null,
         /** @var int Start of the projected finishing week. */
-        public readonly int $projectedfinish,
+        public readonly int $projectedfinish = 0,
         /** @var int|null Minutes per week needed for the exam. */
-        public readonly ?int $requiredminutes,
+        public readonly ?int $requiredminutes = null,
         /** @var int Planned minutes per week. */
-        public readonly int $minutesperweek,
+        public readonly int $minutesperweek = 0,
         /** @var int Plan start date. */
-        public readonly int $startdate,
+        public readonly int $startdate = 0,
         /** @var array Planned weeks. */
-        public readonly array $weeks,
+        public readonly array $weeks = [],
         /** @var activity[] Next things to do. */
-        public readonly array $upnext,
+        public readonly array $upnext = [],
         /** @var activity[] Overdue items. */
-        public readonly array $catchup,
+        public readonly array $catchup = [],
         /** @var activity[] Activities not in the plan. */
-        public readonly array $newactivities,
+        public readonly array $newactivities = [],
         /** @var int|null Last completion time. */
-        public readonly ?int $lastcompleted,
+        public readonly ?int $lastcompleted = null,
     ) {
     }
 }

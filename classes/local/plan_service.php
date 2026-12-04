@@ -94,33 +94,17 @@ class plan_service {
                 $completed[] = $activity->cmid;
             }
         }
+        $remainingcount = count($activities) - count($completed);
         $percent = $totalminutes > 0 ? min(100, max(0, (int) round(100 * $doneminutes / $totalminutes))) : 0;
         $lastcompleted = activity_source::last_completed($this->course, $userid, array_keys($activities));
 
         $plan = $this->plans->get($userid, (int) $this->course->id);
         if (!$plan) {
             return new summary(
-                false,
-                (bool) $activities,
-                'noplan',
-                $percent,
-                0,
-                0,
-                0,
-                0,
-                0,
-                null,
-                'none',
-                null,
-                0,
-                null,
-                0,
-                0,
-                [],
-                [],
-                [],
-                [],
-                $lastcompleted
+                hasactivities: (bool) $activities,
+                percent: $percent,
+                remaining: $remainingcount,
+                lastcompleted: $lastcompleted
             );
         }
 
@@ -180,27 +164,28 @@ class plan_service {
         );
 
         return new summary(
-            true,
-            (bool) $activities,
-            $status,
-            $percent,
-            $track['behindcount'],
-            $track['behindminutes'],
-            $track['aheadcount'],
-            $currentweek,
-            $track['thisweekminutes'],
-            $examdate,
-            $examstate,
-            $examweeksleft,
-            $projectedfinish,
-            $requiredminutes,
-            $minutesperweek,
-            (int) $plan->startdate,
-            $this->weeks($planned, $activities, (int) $plan->startdate, $currentweek, $tz),
-            $upnext,
-            $catchup,
-            $newactivities,
-            $lastcompleted
+            hasplan: true,
+            hasactivities: (bool) $activities,
+            status: $status,
+            percent: $percent,
+            remaining: $remainingcount,
+            behindcount: $track['behindcount'],
+            behindminutes: $track['behindminutes'],
+            aheadcount: $track['aheadcount'],
+            currentweek: $currentweek,
+            thisweekminutes: $track['thisweekminutes'],
+            examdate: $examdate,
+            examstate: $examstate,
+            examweeksleft: $examweeksleft,
+            projectedfinish: $projectedfinish,
+            requiredminutes: $requiredminutes,
+            minutesperweek: $minutesperweek,
+            startdate: (int) $plan->startdate,
+            weeks: $this->weeks($planned, $activities, (int) $plan->startdate, $currentweek, $tz),
+            upnext: $upnext,
+            catchup: $catchup,
+            newactivities: $newactivities,
+            lastcompleted: $lastcompleted
         );
     }
 
