@@ -35,6 +35,16 @@ class renderer extends \plugin_renderer_base {
     }
 
     /**
+     * Render the class overview page.
+     *
+     * @param overview_page $page The page.
+     * @return string HTML.
+     */
+    public function render_overview_page(overview_page $page): string {
+        return $this->render_from_template('block_studyplan/overview_page', $page->export_for_template($this));
+    }
+
+    /**
      * Render the compact block on the course page.
      *
      * @param block_content $content The block content.

@@ -1,0 +1,161 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+namespace block_studyplan\output;
+
+use block_studyplan\local\overview;
+use block_studyplan\local\plan_service;
+
+/**
+ * Tests for the class overview page's data and markup.
+ *
+ * @package    block_studyplan
+ * @copyright  2026 Divyanshu Charak
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+#[\PHPUnit\Framework\Attributes\CoversClass(overview_page::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(renderer::class)]
+final class overview_page_test extends \advanced_testcase {
+    /** @var \stdClass The course. */
+    private \stdClass $course;
+
+    /** @var \stdClass A learner who is behind. */
+    private \stdClass $behind;
+
+    /** @var \stdClass A learner without a plan. */
+    private \stdClass $noplan;
+
+    /**
+     * A course with one learner who is a week behind, one with no plan, and a teacher.
+     */
+    private function setup_class(): void {
+        $this->resetAfterTest();
+        $this->setTimezone('Europe/London', 'Europe/London');
+        $now = (new \DateTimeImmutable('2026-12-09 10:00', new \DateTimeZone('Europe/London')))->getTimestamp();
+        $clock = $this->mock_clock_with_frozen($now);
+
+        $gen = $this->getDataGenerator();
+        $this->course = $gen->create_course(['enablecompletion' => 1]);
+        foreach (['page', 'url'] as $modname) {
+            $gen->create_module($modname, ['course' => $this->course->id, 'completion' => COMPLETION_TRACKING_MANUAL]);
+        }
+        $this->behind = $gen->create_user(['firstname' => 'Bea', 'lastname' => 'Behind', 'timezone' => 'Europe/London']);
+        $this->noplan = $gen->create_user(['firstname' => 'Nia', 'lastname' => 'Noplan', 'timezone' => 'Europe/London']);
+        foreach ([$this->behind, $this->noplan] as $user) {
+            $gen->enrol_user($user->id, $this->course->id, 'student');
+        }
+        $exam = (new \DateTimeImmutable('2027-03-01', new \DateTimeZone('Europe/London')))->getTimestamp();
+        (new plan_service($this->course))->create_or_replan((int) $this->behind->id, $exam, 300);
+        $clock->bump(8 * DAYSECS);
+
+        $teacher = $gen->create_user();
+        $gen->enrol_user($teacher->id, $this->course->id, 'teacher');
+        $this->setUser($teacher);
+    }
+
+    /**
+     * Export the page.
+     *
+     * @param string $filter The filter.
+     * @return \stdClass
+     */
+    private function export(string $filter): \stdClass {
+        global $PAGE;
+        $url = new \moodle_url('/blocks/studyplan/overview.php', ['courseid' => $this->course->id, 'filter' => $filter]);
+        $PAGE->set_url($url);
+        $page = new overview_page($this->course, overview::rows($this->course, $filter, 0), $filter, $url);
+        return $page->export_for_template($PAGE->get_renderer('block_studyplan'));
+    }
+
+    public function test_export_rows(): void {
+        $this->setup_class();
+
+        $data = $this->export('all');
+
+        $this->assertTrue($data->hasrows);
+        $this->assertCount(2, $data->rows);
+        [$behind, $noplan] = $data->rows;
+
+        $this->assertSame('Bea Behind', $behind->fullname);
+        $this->assertSame('2 tasks behind (30m)', $behind->statustext);
+        $this->assertStringContainsString('bg-warning', $behind->statusclass);
+        $this->assertSame('1 March 2027', $behind->examdate);
+        $this->assertSame('0%', $behind->progress);
+        $this->assertFalse($behind->hascompleted);
+        $this->assertStringContainsString('/message/index.php?id=' . $this->behind->id, $behind->messageurl);
+        $this->assertStringContainsString('/user/view.php?id=' . $this->behind->id, $behind->profileurl);
+
+        $this->assertSame('No plan yet', $noplan->statustext);
+        $this->assertSame('Not booked', $noplan->examdate);
+    }
+
+    public function test_export_filters_mark_the_current_one(): void {
+        $this->setup_class();
+
+        $data = $this->export('behind');
+
+        $this->assertSame(['All', 'Behind', 'No plan yet'], array_column($data->filters, 'label'));
+        $this->assertSame([false, true, false], array_column($data->filters, 'current'));
+        $this->assertStringContainsString('filter=noplan', $data->filters[2]->url);
+        $this->assertStringContainsString('courseid=' . $this->course->id, $data->filters[2]->url);
+        $this->assertCount(1, $data->rows);
+    }
+
+    public function test_export_empty_state(): void {
+        global $PAGE;
+        $this->setup_class();
+        $url = new \moodle_url('/blocks/studyplan/overview.php', ['courseid' => $this->course->id]);
+        $PAGE->set_url($url);
+
+        $data = (new overview_page($this->course, [], 'all', $url))->export_for_template($PAGE->get_renderer('block_studyplan'));
+
+        $this->assertFalse($data->hasrows);
+        $this->assertSame([], $data->rows);
+    }
+
+    public function test_rendered_table_is_accessible(): void {
+        global $PAGE;
+        $this->setup_class();
+        $url = new \moodle_url('/blocks/studyplan/overview.php', ['courseid' => $this->course->id, 'filter' => 'all']);
+        $PAGE->set_url($url);
+        $page = new overview_page($this->course, overview::rows($this->course, 'all', 0), 'all', $url);
+
+        $html = $PAGE->get_renderer('block_studyplan')->render($page);
+
+        $this->assertStringContainsString('class="generaltable', $html);
+        $this->assertStringContainsString('<caption', $html);
+        $this->assertSame(6, substr_count($html, 'scope="col"'));
+        // Exactly one filter link is the current page, and the status is always words.
+        $this->assertSame(1, substr_count($html, 'aria-current="page"'));
+        $this->assertStringContainsString('2 tasks behind (30m)', $html);
+        $this->assertStringContainsString('No plan yet', $html);
+        $this->assertStringContainsString('Not booked', $html);
+        // The message link's accessible name carries the learner's name.
+        $this->assertMatchesRegularExpression('/Message\s*<span class="visually-hidden">\s*Nia Noplan/', $html);
+    }
+
+    public function test_rendered_empty_state(): void {
+        global $PAGE;
+        $this->setup_class();
+        $url = new \moodle_url('/blocks/studyplan/overview.php', ['courseid' => $this->course->id, 'filter' => 'all']);
+        $PAGE->set_url($url);
+
+        $html = $PAGE->get_renderer('block_studyplan')->render(new overview_page($this->course, [], 'all', $url));
+
+        $this->assertStringContainsString('No learners match this view.', $html);
+        $this->assertStringNotContainsString('<table', $html);
+    }
+}

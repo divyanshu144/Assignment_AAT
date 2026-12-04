@@ -100,30 +100,25 @@ class block_studyplan extends block_base {
             $content = new \block_studyplan\output\block_content($course, null, [
                 'viewreports' => $viewreports,
                 'managetimes' => $managetimes,
-            ] + $this->count_plans($service, $context));
+            ] + $this->count_plans($course));
         }
         $this->content->text = $this->page->get_renderer('block_studyplan')->render($content);
         return $this->content;
     }
 
     /**
-     * How many enrolled learners have a plan, and how many of them are behind.
+     * How many learners in the tutor's view have a plan, and how many of them are behind.
      *
-     * @param \block_studyplan\local\plan_service $service The course's plan service.
-     * @param context_course $context The course context.
+     * Uses the same rows as the class overview page (and its group rules), so the two always agree.
+     *
+     * @param stdClass $course The course.
      * @return array The 'plans' and 'behind' counts.
      */
-    private function count_plans(\block_studyplan\local\plan_service $service, context_course $context): array {
-        $learners = get_enrolled_users($context, 'block/studyplan:plan', 0, 'u.id', null, 0, 0, true);
-        $plans = (new \block_studyplan\local\plan_repository())->get_for_course((int) $context->instanceid);
-        $count = 0;
-        $behind = 0;
-        foreach (array_intersect_key($plans, $learners) as $userid => $plan) {
-            $count++;
-            if ($service->summary($userid)->status === 'behind') {
-                $behind++;
-            }
-        }
-        return ['plans' => $count, 'behind' => $behind];
+    private function count_plans(stdClass $course): array {
+        $rows = \block_studyplan\local\overview::rows($course, 'all', (int) groups_get_course_group($course));
+        return [
+            'plans' => count(array_filter($rows, fn(array $row) => $row['hasplan'])),
+            'behind' => count(array_filter($rows, fn(array $row) => $row['status'] === 'behind')),
+        ];
     }
 }

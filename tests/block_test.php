@@ -197,6 +197,35 @@ final class block_test extends \advanced_testcase {
         $this->assertStringNotContainsString('Create my plan', $html);
     }
 
+    public function test_teacher_counts_follow_the_overview_group_rules(): void {
+        $this->resetAfterTest();
+        $now = (new \DateTimeImmutable('2026-12-09 10:00', new \DateTimeZone('Europe/London')))->getTimestamp();
+        $clock = $this->mock_clock_with_frozen($now);
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course(['enablecompletion' => 1, 'groupmode' => SEPARATEGROUPS, 'groupmodeforce' => 1]);
+        $gen->create_module('page', ['course' => $course->id, 'completion' => COMPLETION_TRACKING_MANUAL]);
+        $groupa = $gen->create_group(['courseid' => $course->id]);
+        $groupb = $gen->create_group(['courseid' => $course->id]);
+        $service = new plan_service($course);
+        // Group A: two learners with plans. Group B: one learner with a plan. Everyone with a plan is a week behind.
+        foreach ([$groupa, $groupa, $groupb] as $group) {
+            $learner = $gen->create_user();
+            $gen->enrol_user($learner->id, $course->id, 'student');
+            $gen->create_group_member(['groupid' => $group->id, 'userid' => $learner->id]);
+            $service->create_or_replan((int) $learner->id, null, 300);
+        }
+        $clock->bump(8 * DAYSECS);
+        $teacher = $gen->create_user();
+        $gen->enrol_user($teacher->id, $course->id, 'teacher');
+        $gen->create_group_member(['groupid' => $groupa->id, 'userid' => $teacher->id]);
+        $this->setUser($teacher);
+
+        $html = $this->content($course);
+
+        $this->assertStringContainsString('2 learners have a plan', $html);
+        $this->assertStringContainsString('2 are behind', $html);
+    }
+
     public function test_teacher_without_managetimes_sees_only_the_overview_link(): void {
         [$course] = $this->setup_course();
         $gen = $this->getDataGenerator();

@@ -1,0 +1,132 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+namespace block_studyplan\local;
+
+/**
+ * The tutor's class overview: one row per learner with how they are doing against their plan.
+ *
+ * Read-only. Each row is built from plan_service::summary(), so the overview, the block's counts and
+ * the learner's own views always agree on who is behind.
+ *
+ * @package    block_studyplan
+ * @copyright  2026 Divyanshu Charak
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+final class overview {
+    /** @var string[] The filters a tutor can pick. */
+    public const FILTERS = ['all', 'behind', 'noplan'];
+
+    /**
+     * The learners in a course, filtered and sorted for the tutor.
+     *
+     * Sorted behind first (most overdue tasks first), then learners with no plan, then everyone else,
+     * each by name. Learners are the active enrolments holding block/studyplan:plan, so tutors and
+     * suspended learners are left out.
+     *
+     * Group rules follow the signed-in tutor: in separate-groups mode without
+     * moodle/site:accessallgroups they only ever see learners from their own groups. Asking for "all
+     * participants" (0) then means all of their groups, and asking for a group they are not in gives
+     * nobody. Otherwise the requested group is used as it is (0 meaning everyone).
+     *
+     * @param \stdClass $course The course.
+     * @param string $filter One of self::FILTERS.
+     * @param int $groupid Group to show, 0 for all participants.
+     * @return array[] Rows: userid, fullname, profileurl, hasplan, examdate (int|null), status, behindcount,
+     *                 percent, lastcompleted (int|null), messageurl and summary (the learner's summary).
+     */
+    public static function rows(\stdClass $course, string $filter, int $groupid): array {
+        if (!in_array($filter, self::FILTERS, true)) {
+            throw new \coding_exception('Unknown overview filter: ' . $filter);
+        }
+        $context = \context_course::instance($course->id);
+        $groupids = self::allowed_groups($course, $context, $groupid);
+        if ($groupids === []) {
+            return [];
+        }
+
+        $service = new plan_service($course);
+        $rows = [];
+        $learners = get_enrolled_users($context, 'block/studyplan:plan', $groupids, 'u.*', null, 0, 0, true);
+        foreach ($learners as $learner) {
+            $summary = $service->summary((int) $learner->id);
+            if (
+                ($filter === 'behind' && $summary->status !== 'behind')
+                || ($filter === 'noplan' && $summary->hasplan)
+            ) {
+                continue;
+            }
+            $rows[] = [
+                'userid' => (int) $learner->id,
+                'fullname' => fullname($learner),
+                'profileurl' => (new \moodle_url('/user/view.php', ['id' => $learner->id, 'course' => $course->id]))->out(false),
+                'hasplan' => $summary->hasplan,
+                'examdate' => $summary->examdate,
+                'status' => $summary->status,
+                'behindcount' => $summary->behindcount,
+                'percent' => $summary->percent,
+                'lastcompleted' => $summary->lastcompleted,
+                'messageurl' => (new \moodle_url('/message/index.php', ['id' => $learner->id]))->out(false),
+                'summary' => $summary,
+            ];
+        }
+        usort($rows, [self::class, 'compare']);
+        return $rows;
+    }
+
+    /**
+     * The group (or groups) the signed-in user may see learners from.
+     *
+     * @param \stdClass $course The course.
+     * @param \context_course $context The course context.
+     * @param int $groupid The group asked for, 0 for all participants.
+     * @return int|int[] A group id for get_enrolled_users(), or an empty array when there is nobody to show.
+     */
+    private static function allowed_groups(\stdClass $course, \context_course $context, int $groupid): int|array {
+        global $USER;
+
+        if (
+            groups_get_course_groupmode($course) != SEPARATEGROUPS
+            || has_capability('moodle/site:accessallgroups', $context)
+        ) {
+            return $groupid;
+        }
+        $mine = array_map('intval', array_keys(groups_get_all_groups($course->id, $USER->id, $course->defaultgroupingid)));
+        if ($groupid === 0) {
+            return $mine;
+        }
+        return in_array($groupid, $mine, true) ? $groupid : [];
+    }
+
+    /**
+     * Sort order for rows: behind (most tasks first), then no plan, then the rest, each by name.
+     *
+     * @param array $a A row.
+     * @param array $b Another row.
+     * @return int
+     */
+    private static function compare(array $a, array $b): int {
+        $rank = fn(array $row): int => $row['status'] === 'behind' ? 0 : ($row['hasplan'] ? 2 : 1);
+        if ($rank($a) !== $rank($b)) {
+            return $rank($a) <=> $rank($b);
+        }
+        if ($rank($a) === 0 && $a['behindcount'] !== $b['behindcount']) {
+            return $b['behindcount'] <=> $a['behindcount'];
+        }
+        $names = strcmp(\core_text::strtolower($a['fullname']), \core_text::strtolower($b['fullname']));
+        return $names !== 0 ? $names : $a['userid'] <=> $b['userid'];
+    }
+}
