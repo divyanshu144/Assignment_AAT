@@ -33,9 +33,9 @@ You do not need any technical skills to set this up. Each step takes a minute or
 ### 1. Add the block
 
 1. Open your course and turn **Edit mode** on.
-2. Click **Add a block** and choose **My Study Plan**.
+2. Click **Add a block** and choose **Study Plan**.
 
-Learners will now see the block on the course page. It sits in the right-hand block drawer, which Moodle closes by default for new users, so if you cannot see it, open the drawer with the button at the top right of the page. You will see a short summary (how many learners have a plan and how many are behind) and links to the class tools.
+Learners will now see the block, titled **My Study Plan**, on the course page. It sits in the right-hand block drawer, which Moodle closes by default for new users, so if you cannot see it, open the drawer with the button at the top right of the page. You will see a short summary (how many learners have a plan and how many are behind) and links to the class tools.
 
 ### 2. Suggest hours per week (optional)
 
@@ -69,10 +69,28 @@ Click **Class overview** in the block. For each learner you can see whether they
 
 Use the buttons at the top to show **All**, **Behind** or **No plan yet**. Learners who are furthest behind are listed first. If your course uses separate groups, you only see learners in your own groups, and a group picker appears at the top of the page.
 
-The page is read-only: nothing is changed from here.
+Nothing about a learner's plan can be changed from this page.
 
-**Reusing a course:** when you reset a course, learners' study plans are cleared if the reset deletes completion data or unenrols users (the usual start-a-new-class reset); your study times are kept, and a reset that only moves dates leaves plans as they are.
+**Download the class overview.** Under the table, pick a format (CSV, Excel and so on) and click **Download**. The file has the same learners as the table: it follows the button you have chosen (All, Behind or No plan yet) and your groups. The columns are learner, plan, exam date, status, progress and last completed.
 
+### 6. Message learners who are behind
+
+When someone is behind, a **Message learners who are behind** button appears on the class overview, with the number in brackets.
+
+1. Click it. The next page lists who will get the message.
+2. Write your message (up to 2000 characters) and click **Send message**.
+3. You are taken back to the overview and told how many learners were messaged, and how many could not be (for example because they have blocked messages from you).
+
+The message is sent as your own private message, not from the system, so a learner's reply comes straight to you in Moodle's messages. The list of recipients is worked out again when you click Send, so it is always up to date, and in a course with separate groups it only includes learners in your groups. You need permission to send messages (`moodle/site:sendmessage`) as well as to view the class overview. If messaging is switched off on the site, the page says so.
+
+### 7. Reusing a course
+
+Teachers often reset or copy a course for each new class. Here is what happens to study plans:
+
+- **Reset:** learners' study plans are cleared only when the reset deletes completion data or unenrols users. Moodle's reset page unenrols students by default, so an ordinary "new class" reset clears every plan, and that is intended: the old class's plans make no sense for new learners. A reset that only moves dates, or clears groups or roles, leaves plans alone. Your study times and the block's settings (such as suggested hours) are always kept.
+- **Backup, copy and restore:** your study times and suggested hours travel with the course. Learners' plans never do, because they are personal. If you restore into a course that already has the block, that course keeps its own study times.
+
+### 8. Change the wording
 ### 6. Change the wording
 
 All the words learners see are stored in language strings. To change them without any code, go to **Site administration → Language → Language customisation**, choose the language, open the `block_studyplan` component, find the text and change it.
@@ -83,9 +101,26 @@ All the words learners see are stored in language strings. To change them withou
 2. Choose your exam date, or tick **I haven't booked my exam yet**, then say how many hours you can study each week and click **Create my plan**. You can change these at any time.
 3. The block now shows a progress ring, whether you are on track, and **Up next**: your next three things to do. Tick an item when you finish it. The page tells you ("Marked Notes 1 as done.") and your course page shows it as done too.
 4. Click **Open my full plan** to see every week. Earlier weeks fold away into a one-line summary (for example "2 of 2 done"), this week and the weeks ahead are open, and anything you have not finished from earlier weeks is listed again under **Catch up**.
-5. If you fall behind, or your exam date or hours change, click **Re-plan from today**. Anything you have already done stays done.
+5. If you fall behind, the block and your plan page show a short, encouraging line, for example "To catch up, re-plan from today, or study about 6h a week until your exam." (The hours part is left out if you have not booked an exam.) Click **Re-plan from today** to start a fresh plan from today. The same button is there if your exam date or hours change. Anything you have already done stays done.
 
 If your tutor adds new activities after you made your plan, they appear under **New in this course since your plan was made** and join your plan the next time you re-plan.
+
+### Print my plan
+
+On your full plan page, click **Print my plan** to get a paper copy (or save it as a PDF from the print window). The printout shows your name, the course, your exam date, your hours per week and the date it was printed. Every week is opened out, earlier ones too, and finished items are marked "Done". The button needs JavaScript. Without it you can still print the page with your browser's usual Print command.
+
+### Weekly reminder (optional)
+
+The reminder is **off until you turn it on**. On your plan page, find **Weekly reminder**, tick **Send me a weekly reminder** and click **Save reminder**. Saving the reminder never changes your plan or your progress, because it is a separate switch from the plan settings. You can also tick it when you first create your plan.
+
+- It arrives around 7am on Monday, in your own time zone, once a week.
+- It lists anything you still need to catch up on first, then this week's items with their times, the time planned for the week, how you are doing and a link to your plan.
+- You do not get one if your exam date has passed or there is nothing left in your plan.
+- To stop it, untick the box and save, or turn it off in Moodle's notification preferences (**Preferences → Notifications**, "Weekly study reminder"), where you can also choose popup or email.
+
+### Study plans on your Dashboard
+
+You can add **Study Plan** to your Dashboard as well: open the Dashboard, click **Customise this page**, then **Add a block** and choose **Study Plan**. It shows one line for each of your courses that uses the Study Plan: the course name (a link to your plan), how much you have done, whether you are on track, and your next item. Courses where you are behind come first, then the earliest exam date. For a course where you have not made a plan yet there is a **Create my plan** button. There are no tick boxes on the Dashboard; tick items in the course. If none of your courses use the Study Plan, the block says "This shows your study plans for courses you're studying."
 
 Your tutor can see your exam date and whether you are on track, so they can offer help. The setup form says so.
 
@@ -96,12 +131,15 @@ What the block stores:
 - **Your plan** (one per learner per course): exam date, hours per week, the start of your plan, and when it was created and changed.
 - **Your plan's items**: which activity is scheduled in which week, and the minutes allowed for it.
 - **Tutor study times** (one per activity): the minutes a tutor set, plus the tutor who set them and when.
+- **Your reminder choice**: whether you asked for the weekly reminder (it is stored on your plan), and the time the last reminder was sent, so you never get two in one week.
+
+Reminders and the messages tutors send to learners who are behind are ordinary Moodle messages, so they are kept, exported and deleted by Moodle's own messaging privacy, not by this block.
 
 Progress is not stored. It is worked out each time from Moodle's normal completion records.
 
 What tutors see: learners' exam date, status, percentage done, and the date they last completed something, only for courses where the tutor has permission to view the class overview (`block/studyplan:viewreports`) and, in separate-groups courses, only for their groups. Learners can only ever read and change their own plan.
 
-The block implements Moodle's Privacy API: it declares all three tables, exports a learner's plan data, deletes it for one user, for many users or for a whole course, and supports the user list for a course. Study times set by a tutor are exported for that tutor. If a tutor's account is deleted, the minutes are kept as course content without their name.
+The block implements Moodle's Privacy API: it declares all three tables (including the reminder choice and last-reminded time), exports a learner's plan data, deletes it for one user, for many users or for a whole course, and supports the user list for a course. Study times set by a tutor are exported for that tutor. If a tutor's account is deleted, the minutes are kept as course content without their name.
 
 ## Demo course
 
@@ -142,22 +180,26 @@ Notes:
 ## Code layout
 
 ```
-block_studyplan.php        the block (course page only, one per course; learner view or teacher view)
-plan.php                   learner's full plan, settings form, Re-plan
+block_studyplan.php        the block (course page: learner or teacher view; Dashboard: list of courses)
+plan.php                   learner's full plan, settings form, Re-plan, weekly reminder switch, Print
 times.php                  tutor's study times (by type and by activity)
-overview.php               tutor's class overview
+overview.php               tutor's class overview and download
+message.php                tutor's message to learners who are behind
 classes/local/planner.php  pure scheduling and tracking maths: no database, no globals
-classes/local/             activity_source, plan_repository, times_repository, plan_service, summary, overview
+classes/local/             activity_source, plan_repository, times_repository, plan_service, summary, overview, dashboard, messenger, reminder
+classes/task/              hourly scheduled task that sends the weekly reminders
+classes/observer.php       course deleted, activity deleted and course reset
+backup/moodle2/            backup, copy and restore of study times
 classes/form/              settings_form, type_form, times_form
 classes/output/            renderables and the renderer
 classes/privacy/           Privacy API provider
 templates/                 Mustache templates
 amd/src/tick.js            tick box -> Moodle's own completion web service -> updates the page
 cli/create_demo_course.php demo course script
-db/                        tables (install.xml) and capabilities (access.php)
+db/                        tables (install.xml), capabilities, message provider, scheduled task, events, upgrade steps
 ```
 
-Permissions: `block/studyplan:plan` (students), `block/studyplan:managetimes` (editing teachers, managers), `block/studyplan:viewreports` (teachers, editing teachers, managers) and `block/studyplan:addinstance` (editing teachers, managers).
+Permissions: `block/studyplan:plan` (students), `block/studyplan:managetimes` (editing teachers, managers), `block/studyplan:viewreports` (teachers, editing teachers, managers) and `block/studyplan:addinstance` (editing teachers, managers), and `block/studyplan:myaddinstance` (every signed-in user, so learners can add the block to their own Dashboard).
 
 ## Known limitations
 
@@ -165,6 +207,9 @@ Permissions: `block/studyplan:plan` (students), `block/studyplan:managetimes` (e
 - **Hidden activities** are not listed on the study times page, so a tutor cannot set a time for an activity until it is visible. Hidden activities are also kept out of every learner's plan.
 - **Locked activities.** Only activities the learner can currently open are included. Courses that unlock chapters in sequence will see activities join the plan (under "New in this course") once they unlock.
 - **Study times and plans.** A tutor's change to study times updates a learner's progress straight away, but moves activities between weeks only when that learner re-plans.
+- **Reminders and opt-in timing.** Reminders depend on Moodle's cron running (the task runs hourly, at five past). A learner who turns the reminder on part-way through a week gets that week's reminder within the hour, not the following Monday, because the Monday 7am time has already passed.
+- **Automatic test runs.** The GitHub Actions workflow in `.github/workflows/ci.yml` only runs once the repository is pushed to GitHub, so the badge at the top shows nothing useful until then.
+- **Dashboard.** It shows only courses that are visible to the learner, where they are an enrolled student and the Study Plan block is shown (not hidden) on the course page. It is a summary with no tick boxes.
 - **Demo script.** See the limits in the Demo course section above.
 - **Moodle version.** Developed and tested on Moodle 4.5 and 5.3 (PHPUnit and Behat on both). On 4.5 the plugin folder is `blocks/studyplan`; on 5.x it is `public/blocks/studyplan`.
 
@@ -174,12 +219,10 @@ Permissions: `block/studyplan:plan` (students), `block/studyplan:managetimes` (e
 2. **Confidence ratings:** use ALFEE's confidence tracker to schedule extra revision time for chapters marked "Needs review" and suggest the walkthrough videos.
 3. **Revision buffer:** reserve the last one or two weeks before the exam for practice assessments automatically.
 4. **Smarter time estimates:** learn real durations from activity logs and SCORM session times, and suggest better defaults to tutors.
-5. **Reminders:** an optional weekly "your week ahead" message and a calendar (iCal) export.
-6. **Tutor alerts:** an optional notification when a learner falls a set number of tasks behind (today the overview is something tutors check themselves).
+5. **Calendar export:** an iCal feed of the weekly plan.
+6. **Tutor alerts:** an optional notification when a learner falls a set number of tasks behind (today the overview is something tutors check themselves, and tutors can message the learners who are behind).
 7. **Sequentially locked courses:** include visible-but-locked activities in the plan, not just unlocked ones.
-8. **Dashboard summary** across all of a learner's courses.
-9. **Moodle mobile app** support.
-10. **Continuous integration:** GitHub Actions with `moodle-plugin-ci` across Moodle 4.5 to 5.3.
+8. **Moodle mobile app** support.
 
 ## Licence
 
