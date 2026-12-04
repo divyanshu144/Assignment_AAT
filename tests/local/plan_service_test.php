@@ -353,4 +353,20 @@ final class plan_service_test extends \advanced_testcase {
         $this->assertSame('noplan', $summaries[$ids[2]]->status);
         $this->assertSame([], $service->summaries([]));
     }
+
+    public function test_summaries_empty_does_no_course_work(): void {
+        global $DB;
+        [$course] = $this->setup_course();
+        $this->add_module('page', $course);
+        $service = new plan_service($course);
+        // Warm any caches so only the call under test is measured.
+        $service->summaries([]);
+
+        $before = $DB->perf_get_reads();
+        $summaries = $service->summaries([]);
+        $reads = $DB->perf_get_reads() - $before;
+
+        $this->assertSame([], $summaries);
+        $this->assertSame(0, $reads);
+    }
 }

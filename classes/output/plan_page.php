@@ -16,7 +16,6 @@
 
 namespace block_studyplan\output;
 
-use block_studyplan\local\planner;
 use block_studyplan\local\summary;
 
 /**
@@ -58,7 +57,6 @@ class plan_page implements \renderable, \templatable {
     public function export_for_template(\renderer_base $output): \stdClass {
         $summary = $this->summary;
         $context = \context_course::instance($this->course->id);
-        $tz = \core_date::get_user_timezone_object();
         $exporter = new summary_exporter($summary, $context);
 
         $data = new \stdClass();
@@ -71,7 +69,7 @@ class plan_page implements \renderable, \templatable {
         $data->examline = $summary->examdate === null
             ? ''
             : get_string('examon', 'block_studyplan', $exporter->date($summary->examdate));
-        $data->readiness = $summary->hasplan ? $this->readiness($tz, $exporter) : '';
+        $data->readiness = $exporter->readiness_text();
         $data->thisweekload = $exporter->this_week_text();
         $data->minutesperweek = renderer::format_minutes($summary->minutesperweek);
 
@@ -93,48 +91,6 @@ class plan_page implements \renderable, \templatable {
         $data->courseid = (int) $this->course->id;
         $data->sesskey = sesskey();
         return $data;
-    }
-
-    /**
-     * The exam-readiness message, or an empty string when there is nothing useful to say.
-     *
-     * @param \DateTimeZone $tz The learner's timezone.
-     * @param summary_exporter $exporter The shared exporter.
-     * @return string
-     */
-    private function readiness(\DateTimeZone $tz, summary_exporter $exporter): string {
-        $summary = $this->summary;
-        if ($summary->examstate === 'passed') {
-            return get_string('readiness_passed', 'block_studyplan');
-        }
-        if ($summary->projectedfinish <= 0) {
-            // Nothing left to do, so there is no finishing date to talk about.
-            return '';
-        }
-        // The remaining work is done by the end of that week: its Sunday.
-        $finish = $exporter->finish_date();
-        $hours = renderer::format_minutes($summary->minutesperweek);
-
-        switch ($summary->examstate) {
-            case 'oncourse':
-                $weeks = (int) round(
-                    (planner::week_start((int) $summary->examdate, $tz) - $summary->projectedfinish) / WEEKSECS
-                );
-                $string = 'readiness_oncourse';
-                if ($weeks <= 0) {
-                    $string = 'readiness_oncourse_same';
-                } else if ($weeks === 1) {
-                    $string = 'readiness_oncourse_one';
-                }
-                return get_string($string, 'block_studyplan', ['finish' => $finish, 'weeks' => $weeks]);
-            case 'short':
-                return get_string('readiness_short', 'block_studyplan', [
-                    'hours' => $hours,
-                    'required' => renderer::format_minutes((int) $summary->requiredminutes),
-                ]);
-            default:
-                return get_string('readiness_none', 'block_studyplan', ['hours' => $hours, 'finish' => $finish]);
-        }
     }
 
     /**

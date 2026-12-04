@@ -36,12 +36,18 @@ const SELECTORS = {
     BAR: '[data-region="studyplan-bar"]',
     STATUS: '[data-region="studyplan-status"]',
     THIS_WEEK: '[data-region="studyplan-thisweek"]',
+    READINESS: '[data-region="studyplan-readiness"]',
     WEEK_PROGRESS: '[data-region="studyplan-weekprogress"]',
 };
 
 const DONE_CLASS = 'block-studyplan-done';
 
 let initialised = false;
+
+// Progress requests are numbered as they are sent. Two ticks in quick succession can have their answers
+// arrive in either order, so an answer older than one already shown is ignored.
+let lastRequested = 0;
+let lastApplied = 0;
 
 /**
  * Set every checkbox on the page for this activity to the given state, with matching row styling.
@@ -96,27 +102,35 @@ const announce = (box, message) => {
  * Ask Moodle how the learner is doing now.
  *
  * @param {HTMLElement} box The checkbox that was clicked.
- * @returns {Promise<Object|null>} The progress figures, or null when they could not be fetched. The tick has
- *     already been saved by then, so a failure here is not an error for the learner.
+ * @returns {Promise<Object|null>} The progress figures, or null when they could not be fetched or a newer
+ *     answer has already been shown. The tick has already been saved by then, so a failure here is not an
+ *     error for the learner.
  */
 const fetchProgress = async(box) => {
     const root = box.closest(SELECTORS.ROOT);
     if (!root || !root.dataset.courseid) {
         return null;
     }
+    const sequence = ++lastRequested;
+    let progress;
     try {
-        return await Ajax.call([{
+        progress = await Ajax.call([{
             methodname: 'block_studyplan_get_progress',
             args: {courseid: Number(root.dataset.courseid)},
         }])[0];
     } catch (error) {
         return null;
     }
+    if (sequence < lastApplied) {
+        return null;
+    }
+    lastApplied = sequence;
+    return progress;
 };
 
 /**
- * Update the ring, percentage, progress bar, status pill, "still to do this week" line and each week's
- * "N of M done" in place, wherever they are on the page.
+ * Update the ring, percentage, progress bar, status pill, "still to do this week" and exam readiness lines
+ * and each week's "N of M done" in place, wherever they are on the page.
  * The ticked checkbox itself is never touched, so focus stays where it is.
  *
  * @param {Object} progress What block_studyplan_get_progress returned.
@@ -145,6 +159,10 @@ const showProgress = (progress) => {
         // Shown only while there is something to say, as when the page is rendered.
         el.textContent = progress.thisweektext;
         el.hidden = progress.thisweektext === '';
+    });
+    document.querySelectorAll(SELECTORS.READINESS).forEach((el) => {
+        el.textContent = progress.readinesstext;
+        el.hidden = progress.readinesstext === '';
     });
     progress.weeks.forEach((week) => {
         document.querySelectorAll(SELECTORS.WEEK_PROGRESS).forEach((el) => {

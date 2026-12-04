@@ -74,6 +74,7 @@ class get_progress extends external_api {
             'statusclass' => $exporter->status_class(),
             'remaining' => $summary->remaining,
             'thisweektext' => $exporter->this_week_text(),
+            'readinesstext' => $exporter->readiness_text(),
             'weeks' => array_map(fn(array $week): array => [
                 'week' => $week['week'],
                 'progresstext' => $exporter->week_progress_text($week),
@@ -96,6 +97,10 @@ class get_progress extends external_api {
             'thisweektext' => new external_value(
                 PARAM_TEXT,
                 'How much is still to do this week, for example "About 50m still to do this week"; empty when nothing is'
+            ),
+            'readinesstext' => new external_value(
+                PARAM_TEXT,
+                'The exam-readiness line, for example "You\'re on course to finish by ..."; empty when there is nothing to say'
             ),
             'weeks' => new external_multiple_structure(
                 new external_single_structure([

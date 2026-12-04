@@ -159,6 +159,37 @@ final class get_progress_test extends \advanced_testcase {
         $this->assertSame('bg-warning text-dark', $result['statusclass']);
     }
 
+    public function test_returns_readiness_text(): void {
+        global $PAGE;
+        [$course, $learner] = $this->setup_course();
+        $examdate = (new \DateTimeImmutable('2027-03-01', new \DateTimeZone('Europe/London')))->getTimestamp();
+        $service = new plan_service($course);
+        $service->create_or_replan((int) $learner->id, $examdate, 300);
+        $this->setUser($learner);
+
+        $result = $this->call((int) $course->id);
+
+        // The text is the one the plan page renders, not a second copy of the wording.
+        $PAGE->set_url('/blocks/studyplan/plan.php');
+        $page = new \block_studyplan\output\plan_page($course, $service->summary((int) $learner->id), '');
+        $data = $page->export_for_template($PAGE->get_renderer('block_studyplan'));
+        $this->assertStringContainsString('on course to finish by', $result['readinesstext']);
+        $this->assertSame($data->readiness, $result['readinesstext']);
+
+        // Nothing left to do: nothing to say, so the page can hide the line.
+        $this->complete_activities($course, $learner, 4);
+        $this->assertSame('', $this->call((int) $course->id)['readinesstext']);
+    }
+
+    public function test_readiness_text_is_empty_without_a_plan(): void {
+        [$course] = $this->setup_course();
+        $other = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($other->id, $course->id, 'student');
+        $this->setUser($other);
+
+        $this->assertSame('', $this->call((int) $course->id)['readinesstext']);
+    }
+
     public function test_a_learner_without_a_plan_still_gets_figures(): void {
         [$course] = $this->setup_course();
         $other = $this->getDataGenerator()->create_user();

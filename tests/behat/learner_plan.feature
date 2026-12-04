@@ -116,14 +116,18 @@ Feature: A learner makes a study plan and works through it
     And I click on "Open my full plan" "link" in the "My Study Plan" "block"
     And I should see "0 of 4 done" in the "[data-region='studyplan-weekprogress']" "css_element"
     And I should see "About 1h 20m still to do this week" in the "[data-region='studyplan-thisweek']" "css_element"
+    And I should see "At 5h a week you'll finish around" in the "[data-region='studyplan-readiness']" "css_element"
     When I click on "Mark Notes 1 as done" "checkbox"
     Then I should see "1 of 4 done" in the "[data-region='studyplan-weekprogress']" "css_element"
     And I should see "About 1h still to do this week" in the "[data-region='studyplan-thisweek']" "css_element"
+    And I should see "At 5h a week you'll finish around" in the "[data-region='studyplan-readiness']" "css_element"
     When I click on "Mark Notes 2 as done" "checkbox"
     And I click on "Mark Notes 3 as done" "checkbox"
     And I click on "Mark Notes 4 as done" "checkbox"
     Then I should see "4 of 4 done" in the "[data-region='studyplan-weekprogress']" "css_element"
     And "[data-region='studyplan-thisweek']" "css_element" should not be visible
+    And "[data-region='studyplan-readiness']" "css_element" should not be visible
     When I click on "Mark Notes 4 as done" "checkbox"
     Then I should see "3 of 4 done" in the "[data-region='studyplan-weekprogress']" "css_element"
     And I should see "About 20m still to do this week" in the "[data-region='studyplan-thisweek']" "css_element"
+    And I should see "At 5h a week you'll finish around" in the "[data-region='studyplan-readiness']" "css_element"

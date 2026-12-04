@@ -17,6 +17,7 @@
 namespace block_studyplan\output;
 
 use block_studyplan\local\activity;
+use block_studyplan\local\planner;
 use block_studyplan\local\summary;
 
 /**
@@ -73,6 +74,51 @@ class summary_exporter {
             return '';
         }
         return get_string('thisweekload', 'block_studyplan', renderer::format_minutes($this->summary->thisweekminutes));
+    }
+
+    /**
+     * The exam-readiness message, or an empty string when there is nothing useful to say.
+     *
+     * Shared by the full-plan page and the progress web service, so the line reads the same after a tick.
+     *
+     * @return string
+     */
+    public function readiness_text(): string {
+        $summary = $this->summary;
+        if (!$summary->hasplan) {
+            return '';
+        }
+        if ($summary->examstate === 'passed') {
+            return get_string('readiness_passed', 'block_studyplan');
+        }
+        if ($summary->projectedfinish <= 0) {
+            // Nothing left to do, so there is no finishing date to talk about.
+            return '';
+        }
+        // The remaining work is done by the end of that week: its Sunday.
+        $finish = $this->finish_date();
+        $hours = renderer::format_minutes($summary->minutesperweek);
+
+        switch ($summary->examstate) {
+            case 'oncourse':
+                $weeks = (int) round(
+                    (planner::week_start((int) $summary->examdate, $this->tz) - $summary->projectedfinish) / WEEKSECS
+                );
+                $string = 'readiness_oncourse';
+                if ($weeks <= 0) {
+                    $string = 'readiness_oncourse_same';
+                } else if ($weeks === 1) {
+                    $string = 'readiness_oncourse_one';
+                }
+                return get_string($string, 'block_studyplan', ['finish' => $finish, 'weeks' => $weeks]);
+            case 'short':
+                return get_string('readiness_short', 'block_studyplan', [
+                    'hours' => $hours,
+                    'required' => renderer::format_minutes((int) $summary->requiredminutes),
+                ]);
+            default:
+                return get_string('readiness_none', 'block_studyplan', ['hours' => $hours, 'finish' => $finish]);
+        }
     }
 
     /**

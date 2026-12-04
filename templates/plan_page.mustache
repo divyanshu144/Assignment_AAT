@@ -96,7 +96,7 @@
         <div class="progress mb-3" aria-hidden="true">
             <div class="progress-bar" style="width: {{percent}}%" data-region="studyplan-bar"></div>
         </div>
-        {{#readiness}}<p class="mb-1">{{readiness}}</p>{{/readiness}}
+        <p class="mb-1" data-region="studyplan-readiness"{{^readiness}} hidden{{/readiness}}>{{readiness}}</p>
         {{#examline}}<p class="mb-1">{{examline}}</p>{{/examline}}
         <p class="mb-1" data-region="studyplan-thisweek"{{^thisweekload}} hidden{{/thisweekload}}>{{thisweekload}}</p>
     </section>

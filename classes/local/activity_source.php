@@ -139,9 +139,11 @@ class activity_source {
                  WHERE cm.course = :courseid
                    AND cmc.userid $usersql
                    AND cmc.completionstate $statesql";
-        foreach ($DB->get_recordset_sql($sql, ['courseid' => $course->id] + $userparams + $stateparams) as $row) {
+        $rows = $DB->get_recordset_sql($sql, ['courseid' => $course->id] + $userparams + $stateparams);
+        foreach ($rows as $row) {
             $done[(int) $row->userid][(int) $row->coursemoduleid] = (int) $row->timemodified;
         }
+        $rows->close();
         return $done;
     }
 

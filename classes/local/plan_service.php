@@ -90,6 +90,9 @@ class plan_service {
      * @return summary[] Keyed by user id.
      */
     public function summaries(array $userids): array {
+        if (!$userids) {
+            return [];
+        }
         $completed = activity_source::completed($this->course, $userids);
         $times = activity_source::times($this->course);
         $summaries = [];
