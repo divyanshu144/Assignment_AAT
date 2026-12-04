@@ -1,5 +1,7 @@
 # Study Plan block (`block_studyplan`)
 
+![CI](https://github.com/divyanshu144/moodle-block_studyplan/actions/workflows/ci.yml/badge.svg)
+
 A Moodle block that gives every learner a personal, week-by-week study plan for a course.
 
 The learner enters their exam date (or "I haven't booked my exam yet") and how many hours a week they can study. The block then lays out the real activities in the course, in course order, week by week from today, and tracks the learner against that plan: on track, behind or ahead. Ticking an item is Moodle's own manual completion, so nothing is duplicated and nothing gets out of step with the course page. Tutors get a page to say how long each activity takes, a suggested number of hours per week, and a class overview showing who is behind or has not made a plan.
