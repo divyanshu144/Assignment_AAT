@@ -71,9 +71,11 @@ Feature: A learner makes a study plan and works through it
       | course | user     | hours |
       | C1     | student1 | 5     |
     And I am on the "Course 1" course page logged in as student1
+    And I should see "0%" in the "[data-region='studyplan-percent']" "css_element"
     When I click on "Mark Notes 1 as done" "checkbox" in the "My Study Plan" "block"
-    Then I should see "Marked Notes 1 as done." in the "[data-region='studyplan-live']" "css_element"
+    Then I should see "Marked Notes 1 as done. 3 tasks left." in the "[data-region='studyplan-live']" "css_element"
     And the field "Mark Notes 1 as done" matches value "1"
+    And I should see "25%" in the "[data-region='studyplan-percent']" "css_element"
     When I am on "Course 1" course homepage
     Then the manual completion button of "Notes 1" is displayed as "Done"
 
@@ -87,3 +89,17 @@ Feature: A learner makes a study plan and works through it
     Then I should see "Your plan has been rebuilt from today."
     And I should see "Week by week"
     And I should see "Notes 1"
+
+  @javascript
+  Scenario: Ticking an item updates the status in place and can be undone
+    Given the following "block_studyplan > plans" exist:
+      | course | user     | hours | weeksago |
+      | C1     | student1 | 5     | 2        |
+    And I am on the "Course 1" course page logged in as student1
+    And I should see "4 tasks behind" in the "[data-region='studyplan-status']" "css_element"
+    When I click on "Mark Notes 1 as done" "checkbox" in the "My Study Plan" "block"
+    Then I should see "3 tasks behind" in the "[data-region='studyplan-status']" "css_element"
+    And I should see "Marked Notes 1 as done. 3 tasks left." in the "[data-region='studyplan-live']" "css_element"
+    When I click on "Mark Notes 1 as done" "checkbox" in the "My Study Plan" "block"
+    Then I should see "4 tasks behind" in the "[data-region='studyplan-status']" "css_element"
+    And I should see "Marked Notes 1 as not done. 4 tasks left." in the "[data-region='studyplan-live']" "css_element"

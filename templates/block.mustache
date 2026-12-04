@@ -24,7 +24,11 @@
 
     The ring is decorative (aria-hidden); the same figure is given to screen readers as text.
 
+    The data-region attributes on the ring, percent, percenttext and status are what the tick script
+    updates in place after an activity is ticked.
+
     Context variables required for this template:
+    * courseid - Course id, which the tick script uses to refresh the progress figures
     * isteacher, noplan, hasplan - Which view to show
     * planurl - Link to the full-plan page (setup form when there is no plan)
     * hasactivities, complete - Whether there is anything to plan, and whether it is all done
@@ -36,6 +40,7 @@
 
     Example context (json):
     {
+        "courseid": 2,
         "isteacher": false,
         "noplan": false,
         "hasplan": true,
@@ -59,7 +64,7 @@
         ]
     }
 }}
-<div class="block-studyplan-block" data-region="studyplan-root">
+<div class="block-studyplan-block" data-region="studyplan-root" data-courseid="{{courseid}}">
     {{#noplan}}
         <p>{{#str}} blockinvite, block_studyplan {{/str}}</p>
         <a class="btn btn-primary" href="{{planurl}}">{{#str}} createplan, block_studyplan {{/str}}</a>
@@ -83,12 +88,12 @@
         {{/hasactivities}}
         {{#hasactivities}}
         <div class="d-flex align-items-center gap-3 mb-3">
-            <div class="block-studyplan-ring flex-shrink-0" style="--pct: {{percent}}" aria-hidden="true">
-                <span>{{percent}}%</span>
+            <div class="block-studyplan-ring flex-shrink-0" style="--pct: {{percent}}" aria-hidden="true" data-region="studyplan-ring">
+                <span data-region="studyplan-percent">{{percent}}%</span>
             </div>
-            <span class="visually-hidden">{{percenttext}}</span>
+            <span class="visually-hidden" data-region="studyplan-percenttext">{{percenttext}}</span>
             <div>
-                <span class="badge {{statusclass}}">{{statustext}}</span>
+                <span class="badge {{statusclass}}" data-region="studyplan-status" data-statusclass="{{statusclass}}">{{statustext}}</span>
                 {{#examline}}<div class="small">{{examline}}</div>{{/examline}}
                 {{#thisweekload}}<div class="small text-muted">{{thisweekload}}</div>{{/thisweekload}}
             </div>

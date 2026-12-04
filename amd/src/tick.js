@@ -30,6 +30,11 @@ const SELECTORS = {
     ROOT: '[data-region="studyplan-root"]',
     LIVE: '[data-region="studyplan-live"]',
     ITEM: '.block-studyplan-item',
+    RING: '[data-region="studyplan-ring"]',
+    PERCENT: '[data-region="studyplan-percent"]',
+    PERCENT_TEXT: '[data-region="studyplan-percenttext"]',
+    BAR: '[data-region="studyplan-bar"]',
+    STATUS: '[data-region="studyplan-status"]',
 };
 
 const DONE_CLASS = 'block-studyplan-done';
@@ -86,7 +91,78 @@ const announce = (box, message) => {
 };
 
 /**
+ * Ask Moodle how the learner is doing now.
+ *
+ * @param {HTMLElement} box The checkbox that was clicked.
+ * @returns {Promise<Object|null>} The progress figures, or null when they could not be fetched. The tick has
+ *     already been saved by then, so a failure here is not an error for the learner.
+ */
+const fetchProgress = async(box) => {
+    const root = box.closest(SELECTORS.ROOT);
+    if (!root || !root.dataset.courseid) {
+        return null;
+    }
+    try {
+        return await Ajax.call([{
+            methodname: 'block_studyplan_get_progress',
+            args: {courseid: Number(root.dataset.courseid)},
+        }])[0];
+    } catch (error) {
+        return null;
+    }
+};
+
+/**
+ * Update the ring, percentage, progress bar and status pill in place, wherever they are on the page.
+ * The ticked checkbox itself is never touched, so focus stays where it is.
+ *
+ * @param {Object} progress What block_studyplan_get_progress returned.
+ */
+const showProgress = (progress) => {
+    document.querySelectorAll(SELECTORS.RING).forEach((ring) => {
+        ring.style.setProperty('--pct', progress.percent);
+    });
+    document.querySelectorAll(SELECTORS.PERCENT).forEach((el) => {
+        el.textContent = progress.percent + '%';
+    });
+    document.querySelectorAll(SELECTORS.PERCENT_TEXT).forEach((el) => {
+        el.textContent = progress.percenttext;
+    });
+    document.querySelectorAll(SELECTORS.BAR).forEach((bar) => {
+        bar.style.width = progress.percent + '%';
+    });
+    document.querySelectorAll(SELECTORS.STATUS).forEach((pill) => {
+        // Colour only backs up the wording, but keep it in step with it.
+        (pill.dataset.statusclass || '').split(' ').filter(Boolean).forEach((name) => pill.classList.remove(name));
+        progress.statusclass.split(' ').filter(Boolean).forEach((name) => pill.classList.add(name));
+        pill.dataset.statusclass = progress.statusclass;
+        pill.textContent = progress.statustext;
+    });
+};
+
+/**
+ * Announce a string in the live region. The announcement is a courtesy: if the string cannot be loaded
+ * the page is still correct, so a failure here is ignored rather than allowed to disturb the tick boxes.
+ *
+ * @param {HTMLElement} box The checkbox that was clicked.
+ * @param {String} key The language string identifier.
+ * @param {String|Object} [param] Value for the string's placeholder.
+ * @returns {Promise} Resolves once the announcement has been made, or skipped.
+ */
+const announceString = async(box, key, param) => {
+    try {
+        announce(box, await getString(key, 'block_studyplan', param));
+    } catch (error) {
+        // Nothing to do: see above.
+    }
+};
+
+/**
  * Handle a change on a tick box: ask Moodle to complete (or un-complete) the activity.
+ *
+ * The boxes for this activity stay disabled while the request runs. On success the page is updated,
+ * focus returns to the box, the progress figures are refreshed and the result is announced. On failure
+ * the boxes go back to how they were and focus is left alone so the error dialog keeps it.
  *
  * @param {HTMLInputElement} box The checkbox that changed.
  * @returns {Promise} Resolves when the request has finished and the page has been updated.
@@ -101,22 +177,41 @@ const handleChange = async(box) => {
             methodname: 'core_completion_update_activity_completion_status_manually',
             args: {cmid: Number(cmid), completed},
         }])[0];
-        syncBoxes(cmid, completed);
-        const message = await getString(completed ? 'tickdone' : 'tickundone', 'block_studyplan', box.dataset.name);
-        announce(box, message);
     } catch (error) {
         syncBoxes(cmid, !completed);
-        Notification.exception(error);
-    } finally {
         setDisabled(cmid, false);
-        box.focus();
+        Notification.exception(error);
+        await announceString(box, 'tickfailed');
+        return;
     }
+
+    syncBoxes(cmid, completed);
+    setDisabled(cmid, false);
+    box.focus();
+
+    // The save worked. If the fresh figures cannot be fetched the tick stays and only the short message
+    // is read out.
+    const progress = await fetchProgress(box);
+    const prefix = completed ? 'tickdone' : 'tickundone';
+    if (!progress) {
+        await announceString(box, prefix, box.dataset.name);
+        return;
+    }
+    showProgress(progress);
+    const suffix = progress.remaining === 0 ? '_left_none' : (progress.remaining === 1 ? '_left_one' : '_left');
+    await announceString(box, prefix + suffix, {name: box.dataset.name, left: progress.remaining});
 };
 
 /**
- * Listen for changes on the study plan tick boxes. Safe to call more than once per page.
+ * Enable the study plan tick boxes and listen for changes on them. Safe to call more than once per page.
+ *
+ * The boxes are rendered disabled so that nothing can be ticked before this script is ready; they are
+ * enabled here every time, even when the listener is already in place.
  */
 export const init = () => {
+    document.querySelectorAll(SELECTORS.TICK).forEach((box) => {
+        box.disabled = false;
+    });
     if (initialised) {
         return;
     }

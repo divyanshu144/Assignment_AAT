@@ -77,7 +77,7 @@
         "sesskey": "abc123"
     }
 }}
-<div class="block-studyplan-plan" data-region="studyplan-root">
+<div class="block-studyplan-plan" data-region="studyplan-root" data-courseid="{{courseid}}">
     {{^hasplan}}
         <p class="lead">{{#str}} noplanyet, block_studyplan {{/str}}</p>
     {{/hasplan}}
@@ -86,11 +86,11 @@
     <section class="mb-4" aria-labelledby="studyplan-summary-heading">
         <h2 id="studyplan-summary-heading" class="h4">{{#str}} planheading, block_studyplan {{/str}}</h2>
         <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
-            <span class="badge fs-6 {{statusclass}}">{{statustext}}</span>
-            <span>{{percenttext}}</span>
+            <span class="badge fs-6 {{statusclass}}" data-region="studyplan-status" data-statusclass="{{statusclass}}">{{statustext}}</span>
+            <span data-region="studyplan-percenttext">{{percenttext}}</span>
         </div>
         <div class="progress mb-3" aria-hidden="true">
-            <div class="progress-bar" style="width: {{percent}}%"></div>
+            <div class="progress-bar" style="width: {{percent}}%" data-region="studyplan-bar"></div>
         </div>
         {{#readiness}}<p class="mb-1">{{readiness}}</p>{{/readiness}}
         {{#examline}}<p class="mb-1">{{examline}}</p>{{/examline}}

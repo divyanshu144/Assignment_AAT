@@ -143,7 +143,12 @@ final class plan_page_test extends \advanced_testcase {
         $this->assertStringContainsString('This week', $html);
         $this->assertSame(3, substr_count($html, 'class="form-check-input block-studyplan-tick"'));
         $this->assertSame(3, substr_count($html, 'for="studyplan-tick-'));
-        $this->assertStringContainsString('Completes automatically when you pass', $html);
+        $this->assertSame(3, preg_match_all('/<input[^>]*block-studyplan-tick[^>]* disabled>/s', $html));
+        $this->assertStringContainsString('data-courseid="' . $course->id . '"', $html);
+        foreach (['percenttext', 'bar', 'status'] as $region) {
+            $this->assertStringContainsString('data-region="studyplan-' . $region . '"', $html);
+        }
+        $this->assertStringContainsString('Completes automatically', $html);
         $this->assertStringContainsString('Tom &amp; Jerry', $html);
         $this->assertStringNotContainsString('&amp;amp;', $html);
         $this->assertStringContainsString('name="action" value="replan"', $html);

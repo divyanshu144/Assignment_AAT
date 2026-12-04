@@ -60,6 +60,7 @@ class block_content implements \renderable, \templatable {
         $courseid = (int) $this->course->id;
         $data = new \stdClass();
         $data->isteacher = $this->teacher !== null;
+        $data->courseid = $courseid;
         $data->hasplan = $this->summary !== null && $this->summary->hasplan;
         $data->noplan = !$data->isteacher && !$data->hasplan;
         $data->planurl = (new \moodle_url('/blocks/studyplan/plan.php', ['courseid' => $courseid]))->out(false);
@@ -102,7 +103,7 @@ class block_content implements \renderable, \templatable {
         $data->hasactivities = $summary->hasactivities;
         $data->complete = $summary->hasactivities && $summary->status === 'complete';
         $data->percent = $summary->percent;
-        $data->percenttext = get_string('percentcomplete', 'block_studyplan', $summary->percent);
+        $data->percenttext = $exporter->percent_text();
         $data->statustext = $exporter->status_text();
         $data->statusclass = $exporter->status_class();
         $data->examline = $this->exam_line($exporter);

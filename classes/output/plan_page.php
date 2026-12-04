@@ -65,7 +65,7 @@ class plan_page implements \renderable, \templatable {
         $data->hasplan = $summary->hasplan;
         $data->hasactivities = $summary->hasactivities;
         $data->percent = $summary->percent;
-        $data->percenttext = get_string('percentcomplete', 'block_studyplan', $summary->percent);
+        $data->percenttext = $exporter->percent_text();
         $data->statustext = $exporter->status_text();
         $data->statusclass = $exporter->status_class();
         $data->examline = $summary->examdate === null

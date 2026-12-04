@@ -49,6 +49,15 @@ class summary_exporter {
     }
 
     /**
+     * The progress wording that goes with the percentage ring or bar, for screen readers and as plain text.
+     *
+     * @return string
+     */
+    public function percent_text(): string {
+        return get_string('percentcomplete', 'block_studyplan', $this->summary->percent);
+    }
+
+    /**
      * The status pill's wording.
      *
      * @return string

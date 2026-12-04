@@ -109,6 +109,12 @@ final class block_test extends \advanced_testcase {
         $this->assertSame(3, substr_count($html, 'class="form-check-input block-studyplan-tick"'));
         $this->assertSame(3, substr_count($html, 'id="studyplan-tick-block-'));
         $this->assertSame(3, preg_match_all('/<input[^>]*data-cmid="\d+"/s', $html));
+        // Boxes start disabled until the tick script is ready, and the script can find what to update.
+        $this->assertSame(3, preg_match_all('/<input[^>]*block-studyplan-tick[^>]* disabled>/s', $html));
+        $this->assertStringContainsString('data-courseid="' . $course->id . '"', $html);
+        foreach (['ring', 'percent', 'percenttext', 'status'] as $region) {
+            $this->assertStringContainsString('data-region="studyplan-' . $region . '"', $html);
+        }
         $this->assertStringContainsString('data-region="studyplan-live"', $html);
         $this->assertStringContainsString('Open my full plan', $html);
         $this->assertStringContainsString('/blocks/studyplan/plan.php?courseid=' . $course->id, $html);

@@ -20,8 +20,9 @@
     One activity in a study plan: a tick box (manual completion) or an automatic status, the
     activity's name as a link, its study minutes and an "Overdue" tag.
 
-    The tick box is a real checkbox with a label. The block-studyplan-tick class and data attributes
-    are what the tick script hooks into. tickid is unique on the page: a row that appears twice (under
+    The tick box is a real checkbox with a label. It is rendered disabled and the tick script enables it
+    once it has loaded, so nothing can be ticked without the script. The block-studyplan-tick class and
+    data attributes are what the tick script hooks into. tickid is unique on the page: a row that appears twice (under
     "Catch up" and in its week) gets a different tickid each time.
 
     Classes required for JS:
@@ -64,7 +65,7 @@
     {{#manual}}
         <span class="form-check m-0">
             <input type="checkbox" class="form-check-input block-studyplan-tick" id="{{tickid}}"
-                data-cmid="{{cmid}}" data-name="{{plainname}}"{{#complete}} checked{{/complete}}>
+                data-cmid="{{cmid}}" data-name="{{plainname}}"{{#complete}} checked{{/complete}} disabled>
             <label class="form-check-label visually-hidden" for="{{tickid}}">{{ticklabel}}</label>
         </span>
     {{/manual}}
