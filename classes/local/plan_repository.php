@@ -1,0 +1,158 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+namespace block_studyplan\local;
+
+/**
+ * Stores each learner's study plan and its scheduled activities.
+ *
+ * @package    block_studyplan
+ * @copyright  2026 Divyanshu Charak
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class plan_repository {
+    /**
+     * A learner's plan for a course.
+     *
+     * @param int $userid The learner.
+     * @param int $courseid The course.
+     * @return \stdClass|null The plan row, or null if they have none.
+     */
+    public function get(int $userid, int $courseid): ?\stdClass {
+        global $DB;
+
+        $plan = $DB->get_record('block_studyplan_plan', ['userid' => $userid, 'courseid' => $courseid]);
+        return $plan ?: null;
+    }
+
+    /**
+     * Create or update a plan and replace all its items, in one transaction.
+     *
+     * Items are inserted in the iteration order of $weeks, so callers should pass course order.
+     *
+     * @param int $userid The learner.
+     * @param int $courseid The course.
+     * @param int|null $examdate Optional exam date.
+     * @param int $minutesperweek Planned study minutes per week.
+     * @param int $startdate Start of week 1.
+     * @param int[] $weeks Planned week number keyed by cmid.
+     * @param int[] $minutes Minutes snapshot keyed by cmid.
+     * @return int The plan id.
+     */
+    public function save(
+        int $userid,
+        int $courseid,
+        ?int $examdate,
+        int $minutesperweek,
+        int $startdate,
+        array $weeks,
+        array $minutes
+    ): int {
+        global $DB;
+
+        $now = \core\di::get(\core\clock::class)->time();
+        $transaction = $DB->start_delegated_transaction();
+
+        $plan = $this->get($userid, $courseid);
+        if ($plan) {
+            $plan->examdate = $examdate;
+            $plan->minutesperweek = $minutesperweek;
+            $plan->startdate = $startdate;
+            $plan->timemodified = $now;
+            $DB->update_record('block_studyplan_plan', $plan);
+            $planid = (int) $plan->id;
+            $DB->delete_records('block_studyplan_item', ['planid' => $planid]);
+        } else {
+            $planid = (int) $DB->insert_record('block_studyplan_plan', (object) [
+                'userid' => $userid,
+                'courseid' => $courseid,
+                'examdate' => $examdate,
+                'minutesperweek' => $minutesperweek,
+                'startdate' => $startdate,
+                'timecreated' => $now,
+                'timemodified' => $now,
+            ]);
+        }
+
+        $items = [];
+        foreach ($weeks as $cmid => $week) {
+            $items[] = (object) [
+                'planid' => $planid,
+                'cmid' => (int) $cmid,
+                'week' => (int) $week,
+                'minutes' => (int) ($minutes[$cmid] ?? 0),
+            ];
+        }
+        if ($items) {
+            $DB->insert_records('block_studyplan_item', $items);
+        }
+
+        $transaction->allow_commit();
+        return $planid;
+    }
+
+    /**
+     * The scheduled items of a plan, in plan order.
+     *
+     * @param int $planid The plan.
+     * @return array[] ['week' => int, 'minutes' => int] keyed by cmid, ordered by week then insertion.
+     */
+    public function get_items(int $planid): array {
+        global $DB;
+
+        $items = [];
+        $rows = $DB->get_records('block_studyplan_item', ['planid' => $planid], 'week ASC, id ASC');
+        foreach ($rows as $row) {
+            $items[(int) $row->cmid] = ['week' => (int) $row->week, 'minutes' => (int) $row->minutes];
+        }
+        return $items;
+    }
+
+    /**
+     * Delete a learner's plan and its items for a course.
+     *
+     * @param int $userid The learner.
+     * @param int $courseid The course.
+     */
+    public function delete_for_user_in_course(int $userid, int $courseid): void {
+        global $DB;
+
+        $plan = $this->get($userid, $courseid);
+        if (!$plan) {
+            return;
+        }
+        $transaction = $DB->start_delegated_transaction();
+        $DB->delete_records('block_studyplan_item', ['planid' => $plan->id]);
+        $DB->delete_records('block_studyplan_plan', ['id' => $plan->id]);
+        $transaction->allow_commit();
+    }
+
+    /**
+     * Every learner's plan in a course.
+     *
+     * @param int $courseid The course.
+     * @return \stdClass[] Plan rows keyed by userid.
+     */
+    public function get_for_course(int $courseid): array {
+        global $DB;
+
+        $plans = [];
+        foreach ($DB->get_records('block_studyplan_plan', ['courseid' => $courseid], 'id ASC') as $plan) {
+            $plans[(int) $plan->userid] = $plan;
+        }
+        return $plans;
+    }
+}

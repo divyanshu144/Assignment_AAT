@@ -1,0 +1,186 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+namespace block_studyplan\local;
+
+/**
+ * Tests for the study plan and tutor times repositories.
+ *
+ * @package    block_studyplan
+ * @copyright  2026 Divyanshu Charak
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+#[\PHPUnit\Framework\Attributes\CoversClass(plan_repository::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(times_repository::class)]
+final class repositories_test extends \advanced_testcase {
+    public function test_get_returns_null_when_no_plan(): void {
+        $this->resetAfterTest();
+        $this->assertNull((new plan_repository())->get(5, 6));
+    }
+
+    public function test_save_creates_plan_and_items(): void {
+        $this->resetAfterTest();
+        $repo = new plan_repository();
+
+        $planid = $repo->save(2, 3, 1800000000, 300, 1700000000, [10 => 1, 20 => 2], [10 => 25, 20 => 30]);
+
+        $plan = $repo->get(2, 3);
+        $this->assertSame($planid, (int) $plan->id);
+        $this->assertSame(1800000000, (int) $plan->examdate);
+        $this->assertSame(300, (int) $plan->minutesperweek);
+        $this->assertSame(1700000000, (int) $plan->startdate);
+        $this->assertGreaterThan(0, (int) $plan->timecreated);
+        $this->assertSame([10 => ['week' => 1, 'minutes' => 25], 20 => ['week' => 2, 'minutes' => 30]], $repo->get_items($planid));
+    }
+
+    public function test_save_allows_null_examdate(): void {
+        $this->resetAfterTest();
+        $repo = new plan_repository();
+
+        $repo->save(2, 3, null, 300, 1700000000, [10 => 1], [10 => 25]);
+
+        $this->assertNull($repo->get(2, 3)->examdate);
+    }
+
+    public function test_save_replaces_items(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $repo = new plan_repository();
+        $first = $repo->save(2, 3, null, 300, 1700000000, [10 => 1, 20 => 1], [10 => 25, 20 => 30]);
+        $created = (int) $repo->get(2, 3)->timecreated;
+
+        $second = $repo->save(2, 3, 1800000000, 450, 1700500000, [30 => 1], [30 => 15]);
+
+        $this->assertSame($first, $second);
+        $this->assertSame(1, $DB->count_records('block_studyplan_plan', ['userid' => 2, 'courseid' => 3]));
+        $this->assertSame([30 => ['week' => 1, 'minutes' => 15]], $repo->get_items($second));
+        $this->assertSame(1, $DB->count_records('block_studyplan_item', ['planid' => $second]));
+        $plan = $repo->get(2, 3);
+        $this->assertSame(450, (int) $plan->minutesperweek);
+        $this->assertSame(1800000000, (int) $plan->examdate);
+        $this->assertSame($created, (int) $plan->timecreated);
+    }
+
+    public function test_get_items_order(): void {
+        $this->resetAfterTest();
+        $repo = new plan_repository();
+
+        // Callers pass course order; the keys are deliberately not ascending.
+        $planid = $repo->save(2, 3, null, 300, 1700000000, [30 => 1, 10 => 1, 20 => 2], [30 => 5, 10 => 5, 20 => 5]);
+
+        $this->assertSame([30, 10, 20], array_keys($repo->get_items($planid)));
+    }
+
+    public function test_get_items_empty_for_unknown_plan(): void {
+        $this->resetAfterTest();
+        $this->assertSame([], (new plan_repository())->get_items(999));
+    }
+
+    public function test_delete_for_user_in_course(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $repo = new plan_repository();
+        $keep = $repo->save(2, 3, null, 300, 1700000000, [10 => 1], [10 => 5]);
+        $repo->save(2, 4, null, 300, 1700000000, [11 => 1], [11 => 5]);
+        $repo->save(9, 3, null, 300, 1700000000, [12 => 1], [12 => 5]);
+
+        $repo->delete_for_user_in_course(2, 3);
+
+        $this->assertNull($repo->get(2, 3));
+        $this->assertNotNull($repo->get(2, 4));
+        $this->assertNotNull($repo->get(9, 3));
+        $this->assertSame(0, $DB->count_records('block_studyplan_item', ['planid' => $keep]));
+        $this->assertSame(2, $DB->count_records('block_studyplan_item'));
+        // Deleting a plan that does not exist is harmless.
+        $repo->delete_for_user_in_course(2, 3);
+    }
+
+    public function test_get_for_course_keyed_by_userid(): void {
+        $this->resetAfterTest();
+        $repo = new plan_repository();
+        $repo->save(2, 3, null, 300, 1700000000, [10 => 1], [10 => 5]);
+        $repo->save(9, 3, null, 600, 1700000000, [10 => 1], [10 => 5]);
+        $repo->save(7, 4, null, 300, 1700000000, [11 => 1], [11 => 5]);
+
+        $plans = $repo->get_for_course(3);
+
+        $this->assertEqualsCanonicalizing([2, 9], array_keys($plans));
+        $this->assertSame(600, (int) $plans[9]->minutesperweek);
+        $this->assertSame([], $repo->get_for_course(99));
+    }
+
+    public function test_times_get_empty(): void {
+        $this->resetAfterTest();
+        $this->assertSame([], (new times_repository())->get(3));
+    }
+
+    public function test_times_set_and_get(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $repo = new times_repository();
+
+        $repo->set(3, [10 => 25, 11 => 0], 2);
+        $repo->set(4, [12 => 5], 2);
+
+        $this->assertSame([10 => 25, 11 => 0], $repo->get(3));
+        $row = $DB->get_record('block_studyplan_times', ['cmid' => 10]);
+        $this->assertSame(2, (int) $row->usermodified);
+        $this->assertSame(3, (int) $row->courseid);
+
+        // Updating an existing row keeps one row per cm.
+        $repo->set(3, [10 => 35], 8);
+        $this->assertSame([10 => 35, 11 => 0], $repo->get(3));
+        $this->assertSame(1, $DB->count_records('block_studyplan_times', ['cmid' => 10]));
+        $this->assertSame(8, (int) $DB->get_field('block_studyplan_times', 'usermodified', ['cmid' => 10]));
+    }
+
+    public function test_times_set_null_resets(): void {
+        $this->resetAfterTest();
+        $repo = new times_repository();
+        $repo->set(3, [10 => 25, 11 => 40], 2);
+
+        $repo->set(3, [10 => null], 2);
+
+        $this->assertSame([11 => 40], $repo->get(3));
+    }
+
+    public function test_set_for_type_only_touches_that_type(): void {
+        $this->resetAfterTest();
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course(['enablecompletion' => 1]);
+        $other = $gen->create_course(['enablecompletion' => 1]);
+        $page1 = $gen->create_module('page', ['course' => $course->id]);
+        $page2 = $gen->create_module('page', ['course' => $course->id]);
+        $url = $gen->create_module('url', ['course' => $course->id, 'externalurl' => 'https://example.com']);
+        $otherpage = $gen->create_module('page', ['course' => $other->id]);
+        $repo = new times_repository();
+
+        $count = $repo->set_for_type($course->id, 'page', 25, 2);
+
+        $this->assertSame(2, $count);
+        $this->assertSame([(int) $page1->cmid => 25, (int) $page2->cmid => 25], $repo->get($course->id));
+        $this->assertArrayNotHasKey((int) $url->cmid, $repo->get($course->id));
+        $this->assertSame([], $repo->get($other->id));
+        $this->assertNotContains((int) $otherpage->cmid, array_keys($repo->get($course->id)));
+    }
+
+    public function test_set_for_type_with_no_matching_modules(): void {
+        $this->resetAfterTest();
+        $course = $this->getDataGenerator()->create_course();
+
+        $this->assertSame(0, (new times_repository())->set_for_type($course->id, 'page', 25, 2));
+    }
+}
