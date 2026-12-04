@@ -111,12 +111,14 @@ class activity_source {
      * setting, completion is never read, and activities with zero minutes are kept.
      *
      * @param \stdClass $course The course.
+     * @param bool $usetutortimes False to ignore times tutors have set, so each activity's minutes
+     *     are its default (what applies when a tutor leaves it blank).
      * @return activity[]
      */
-    public static function trackable(\stdClass $course): array {
+    public static function trackable(\stdClass $course, bool $usetutortimes = true): array {
         $modinfo = get_fast_modinfo($course);
         $completion = new \completion_info($course);
-        $tutortimes = (new times_repository())->get((int) $course->id);
+        $tutortimes = $usetutortimes ? (new times_repository())->get((int) $course->id) : [];
         $quizlimits = self::quiz_time_limits($course, $modinfo);
         $sectionnames = [];
 

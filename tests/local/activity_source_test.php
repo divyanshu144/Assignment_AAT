@@ -157,6 +157,25 @@ final class activity_source_test extends \advanced_testcase {
         $this->assertSame(40, $activities[(int) $quiz->cmid]->minutes);
     }
 
+    public function test_trackable_can_ignore_tutor_times_to_show_defaults(): void {
+        [$course] = $this->setup_course();
+        $page = $this->add_module('page', $course);
+        $quiz = $this->add_module('quiz', $course, ['timelimit' => 5400]);
+        (new times_repository())->set($course->id, [(int) $page->cmid => 50, (int) $quiz->cmid => 0], 2);
+
+        $withtutor = [];
+        $defaults = [];
+        foreach (activity_source::trackable($course) as $activity) {
+            $withtutor[$activity->cmid] = $activity->minutes;
+        }
+        foreach (activity_source::trackable($course, false) as $activity) {
+            $defaults[$activity->cmid] = $activity->minutes;
+        }
+
+        $this->assertSame([(int) $page->cmid => 50, (int) $quiz->cmid => 0], $withtutor);
+        $this->assertSame([(int) $page->cmid => 20, (int) $quiz->cmid => 90], $defaults);
+    }
+
     public function test_quiz_time_limit_rounds_up(): void {
         [$course, $student] = $this->setup_course();
         $quiz = $this->add_module('quiz', $course, ['timelimit' => 61]);

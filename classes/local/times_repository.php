@@ -24,6 +24,9 @@ namespace block_studyplan\local;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class times_repository {
+    /** @var int Most study minutes a tutor can set for one activity. */
+    public const MAX_MINUTES = 600;
+
     /**
      * Tutor-set study minutes for a course.
      *
@@ -43,27 +46,45 @@ class times_repository {
     /**
      * Set or clear study minutes for activities.
      *
+     * Everything is checked before anything is written, so a bad value saves nothing.
+     *
      * @param int $courseid The course.
-     * @param array $values Minutes keyed by cmid; null removes the override so the default applies.
+     * @param array $values Minutes (0 to MAX_MINUTES) keyed by cmid; null removes the override so the default applies.
      * @param int $usermodified The tutor making the change.
+     * @throws \coding_exception For minutes out of range, or an activity that has a time saved in another course.
      */
     public function set(int $courseid, array $values, int $usermodified): void {
         global $DB;
 
+        if (!$values) {
+            return;
+        }
+        foreach ($values as $minutes) {
+            if ($minutes !== null && ((int) $minutes < 0 || (int) $minutes > self::MAX_MINUTES)) {
+                throw new \coding_exception('Study minutes must be from 0 to ' . self::MAX_MINUTES);
+            }
+        }
+        $existing = [];
+        foreach ($DB->get_records_list('block_studyplan_times', 'cmid', array_keys($values)) as $row) {
+            if ((int) $row->courseid !== $courseid) {
+                throw new \coding_exception("Activity {$row->cmid} belongs to another course");
+            }
+            $existing[(int) $row->cmid] = $row;
+        }
+
         $now = \core\di::get(\core\clock::class)->time();
         $transaction = $DB->start_delegated_transaction();
         foreach ($values as $cmid => $minutes) {
-            $existing = $DB->get_record('block_studyplan_times', ['cmid' => $cmid]);
+            $row = $existing[$cmid] ?? null;
             if ($minutes === null) {
-                if ($existing) {
-                    $DB->delete_records('block_studyplan_times', ['id' => $existing->id]);
+                if ($row) {
+                    $DB->delete_records('block_studyplan_times', ['id' => $row->id]);
                 }
-            } else if ($existing) {
-                $existing->courseid = $courseid;
-                $existing->minutes = (int) $minutes;
-                $existing->usermodified = $usermodified;
-                $existing->timemodified = $now;
-                $DB->update_record('block_studyplan_times', $existing);
+            } else if ($row) {
+                $row->minutes = (int) $minutes;
+                $row->usermodified = $usermodified;
+                $row->timemodified = $now;
+                $DB->update_record('block_studyplan_times', $row);
             } else {
                 $DB->insert_record('block_studyplan_times', (object) [
                     'courseid' => $courseid,
@@ -78,7 +99,10 @@ class times_repository {
     }
 
     /**
-     * Set the same study minutes for every activity of one type in a course.
+     * Set the same study minutes for every tracked activity of one type in a course.
+     *
+     * Only activities a tutor can set times for (see {@see activity_source::trackable()}) are touched;
+     * values already set for them are replaced.
      *
      * @param int $courseid The course.
      * @param string $modname Module type, e.g. "page".
@@ -88,8 +112,10 @@ class times_repository {
      */
     public function set_for_type(int $courseid, string $modname, int $minutes, int $usermodified): int {
         $values = [];
-        foreach (get_fast_modinfo($courseid)->get_instances_of($modname) as $cm) {
-            $values[(int) $cm->id] = $minutes;
+        foreach (activity_source::trackable(get_course($courseid)) as $activity) {
+            if ($activity->modname === $modname) {
+                $values[$activity->cmid] = $minutes;
+            }
         }
         $this->set($courseid, $values, $usermodified);
         return count($values);

@@ -162,10 +162,11 @@ final class repositories_test extends \advanced_testcase {
         $gen = $this->getDataGenerator();
         $course = $gen->create_course(['enablecompletion' => 1]);
         $other = $gen->create_course(['enablecompletion' => 1]);
-        $page1 = $gen->create_module('page', ['course' => $course->id]);
-        $page2 = $gen->create_module('page', ['course' => $course->id]);
-        $url = $gen->create_module('url', ['course' => $course->id, 'externalurl' => 'https://example.com']);
-        $otherpage = $gen->create_module('page', ['course' => $other->id]);
+        $tracked = ['completion' => COMPLETION_TRACKING_MANUAL];
+        $page1 = $gen->create_module('page', ['course' => $course->id] + $tracked);
+        $page2 = $gen->create_module('page', ['course' => $course->id] + $tracked);
+        $url = $gen->create_module('url', ['course' => $course->id, 'externalurl' => 'https://example.com'] + $tracked);
+        $otherpage = $gen->create_module('page', ['course' => $other->id] + $tracked);
         $repo = new times_repository();
 
         $count = $repo->set_for_type($course->id, 'page', 25, 2);
@@ -175,6 +176,92 @@ final class repositories_test extends \advanced_testcase {
         $this->assertArrayNotHasKey((int) $url->cmid, $repo->get($course->id));
         $this->assertSame([], $repo->get($other->id));
         $this->assertNotContains((int) $otherpage->cmid, array_keys($repo->get($course->id)));
+    }
+
+    public function test_set_for_type_skips_activities_that_are_not_tracked(): void {
+        $this->resetAfterTest();
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course(['enablecompletion' => 1]);
+        $tracked = $gen->create_module(
+            'page',
+            ['course' => $course->id, 'completion' => COMPLETION_TRACKING_MANUAL]
+        );
+        $untracked = $gen->create_module('page', ['course' => $course->id]);
+        $hidden = $gen->create_module(
+            'page',
+            ['course' => $course->id, 'completion' => COMPLETION_TRACKING_MANUAL, 'visible' => 0]
+        );
+        $repo = new times_repository();
+
+        $count = $repo->set_for_type($course->id, 'page', 25, 2);
+
+        $this->assertSame(1, $count);
+        $this->assertSame([(int) $tracked->cmid => 25], $repo->get($course->id));
+        $this->assertArrayNotHasKey((int) $untracked->cmid, $repo->get($course->id));
+        $this->assertArrayNotHasKey((int) $hidden->cmid, $repo->get($course->id));
+    }
+
+    public function test_set_for_type_replaces_existing_values_of_that_type(): void {
+        $this->resetAfterTest();
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course(['enablecompletion' => 1]);
+        $tracked = ['course' => $course->id, 'completion' => COMPLETION_TRACKING_MANUAL];
+        $page1 = $gen->create_module('page', $tracked);
+        $page2 = $gen->create_module('page', $tracked);
+        $url = $gen->create_module('url', $tracked + ['externalurl' => 'https://example.com']);
+        $repo = new times_repository();
+        $repo->set($course->id, [(int) $page1->cmid => 5, (int) $url->cmid => 7], 2);
+
+        $repo->set_for_type($course->id, 'page', 40, 2);
+
+        $this->assertSame(
+            [(int) $page1->cmid => 40, (int) $url->cmid => 7, (int) $page2->cmid => 40],
+            $repo->get($course->id)
+        );
+    }
+
+    public function test_times_set_rejects_negative_and_huge_minutes(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $repo = new times_repository();
+        $repo->set(3, [10 => 25], 2);
+
+        foreach ([-1, times_repository::MAX_MINUTES + 1] as $minutes) {
+            try {
+                $repo->set(3, [11 => 30, 10 => $minutes], 2);
+                $this->fail("Minutes $minutes should be rejected");
+            } catch (\coding_exception $e) {
+                $this->assertStringContainsString('minutes', $e->getMessage());
+            }
+        }
+
+        // Nothing was written, not even the valid value submitted alongside.
+        $this->assertSame([10 => 25], $repo->get(3));
+        $this->assertSame(1, $DB->count_records('block_studyplan_times'));
+        $repo->set(3, [10 => 0, 11 => times_repository::MAX_MINUTES], 2);
+        $this->assertSame([10 => 0, 11 => 600], $repo->get(3));
+    }
+
+    public function test_times_set_never_touches_another_courses_activity(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $repo = new times_repository();
+        $repo->set(4, [12 => 5], 2);
+
+        foreach ([[12 => 99], [12 => null]] as $values) {
+            try {
+                $repo->set(3, $values, 8);
+                $this->fail('A cmid saved for another course should be refused');
+            } catch (\coding_exception $e) {
+                $this->assertStringContainsString('12', $e->getMessage());
+            }
+        }
+
+        $row = $DB->get_record('block_studyplan_times', ['cmid' => 12]);
+        $this->assertSame(4, (int) $row->courseid);
+        $this->assertSame(5, (int) $row->minutes);
+        $this->assertSame(2, (int) $row->usermodified);
+        $this->assertSame([], $repo->get(3));
     }
 
     public function test_set_for_type_with_no_matching_modules(): void {
