@@ -44,11 +44,13 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
     private \stdClass $learner1;
     /** @var \stdClass Second learner. */
     private \stdClass $learner2;
-    /** @var \stdClass Tutor. */
+    /** @var \stdClass Tutor who sets times in course 1. */
     private \stdClass $tutor;
+    /** @var \stdClass Second tutor who sets times in course 2. */
+    private \stdClass $tutor2;
 
     /**
-     * Two courses, three pages, two learners with plans, one tutor with study times.
+     * Two courses, three pages, two learners with plans, two tutors with study times (one per course).
      */
     private function setup_data(): void {
         $this->resetAfterTest();
@@ -63,6 +65,7 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         $this->learner1 = $generator->create_user();
         $this->learner2 = $generator->create_user();
         $this->tutor = $generator->create_user();
+        $this->tutor2 = $generator->create_user();
 
         $plans = new plan_repository();
         // Learner 1 has a plan in both courses; learner 2 only in course 1.
@@ -94,12 +97,14 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
             [$this->pages['c1a']->cmid => 20]
         );
 
-        // The tutor sets times in course 1 only.
-        (new times_repository())->set(
+        // One tutor sets times in each course.
+        $times = new times_repository();
+        $times->set(
             $this->course1->id,
             [$this->pages['c1a']->cmid => 40, $this->pages['c1b']->cmid => 10],
             $this->tutor->id
         );
+        $times->set($this->course2->id, [$this->pages['c2a']->cmid => 50], $this->tutor2->id);
     }
 
     /**
@@ -112,6 +117,21 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
     private function has_plan(int $userid, ?int $courseid = null): bool {
         global $DB;
         return $DB->record_exists('block_studyplan_plan', ['userid' => $userid] + ($courseid ? ['courseid' => $courseid] : []));
+    }
+
+    /**
+     * How many study time rows carry a user's id.
+     *
+     * @param int $userid The tutor (0 counts anonymised rows).
+     * @param int|null $courseid Limit to one course.
+     * @return int
+     */
+    private function count_times(int $userid, ?int $courseid = null): int {
+        global $DB;
+        return $DB->count_records(
+            'block_studyplan_times',
+            ['usermodified' => $userid] + ($courseid ? ['courseid' => $courseid] : [])
+        );
     }
 
     /**
@@ -161,6 +181,9 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
 
         $contextids = provider::get_contexts_for_userid($this->tutor->id)->get_contextids();
         $this->assertEquals([$ctx1->id], array_map('intval', $contextids));
+
+        $contextids = provider::get_contexts_for_userid($this->tutor2->id)->get_contextids();
+        $this->assertEquals([$ctx2->id], array_map('intval', $contextids));
 
         $other = $this->getDataGenerator()->create_user();
         $this->assertEmpty(provider::get_contexts_for_userid($other->id)->get_contextids());
@@ -251,11 +274,12 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         $this->assertTrue($this->has_plan($this->learner1->id, $this->course2->id));
         $this->assertEquals(1, $DB->count_records('block_studyplan_item'));
         // The tutor's minutes are course content, so they stay without the tutor's id.
-        $this->assertEquals(
-            2,
-            $DB->count_records('block_studyplan_times', ['courseid' => $this->course1->id, 'usermodified' => 0])
-        );
+        $this->assertEquals(2, $this->count_times(0, $this->course1->id));
+        $this->assertEquals(0, $this->count_times($this->tutor->id));
         $this->assertEquals([$this->pages['c1a']->cmid => 40, $this->pages['c1b']->cmid => 10], $this->course1_times());
+        // Course 2's study times still carry their tutor.
+        $this->assertEquals(1, $this->count_times($this->tutor2->id, $this->course2->id));
+        $this->assertEquals(1, $DB->count_records('block_studyplan_times', ['courseid' => $this->course2->id]));
     }
 
     /**
@@ -276,12 +300,26 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         // Learner 2's item and learner 1's course 2 item remain.
         $this->assertEquals(2, $DB->count_records('block_studyplan_item'));
 
-        // The tutor in course 1 (and an unapproved course 2 is untouched).
+        // Deleting a learner leaves every tutor's rows alone.
+        $this->assertEquals(2, $this->count_times($this->tutor->id, $this->course1->id));
+        $this->assertEquals(1, $this->count_times($this->tutor2->id, $this->course2->id));
+        $this->assertEquals(0, $this->count_times(0));
+
+        // A tutor approved for a course where they set nothing changes nothing there or elsewhere.
+        provider::delete_data_for_user(new approved_contextlist($this->tutor2, 'block_studyplan', [$ctx1->id]));
+        $this->assertEquals(1, $this->count_times($this->tutor2->id, $this->course2->id));
+        $this->assertEquals(2, $this->count_times($this->tutor->id, $this->course1->id));
+        $this->assertEquals(0, $this->count_times(0));
+
+        // The tutor in course 1 only loses their own id, and course 2's rows keep theirs.
         provider::delete_data_for_user(new approved_contextlist($this->tutor, 'block_studyplan', [$ctx1->id, $ctx2->id]));
-        $this->assertEquals(0, $DB->count_records('block_studyplan_times', ['usermodified' => $this->tutor->id]));
-        $this->assertEquals(2, $DB->count_records('block_studyplan_times', ['usermodified' => 0]));
+        $this->assertEquals(0, $this->count_times($this->tutor->id));
+        $this->assertEquals(2, $this->count_times(0, $this->course1->id));
+        $this->assertEquals(1, $this->count_times($this->tutor2->id, $this->course2->id));
+        $this->assertEquals(3, $DB->count_records('block_studyplan_times'));
         $this->assertEquals([$this->pages['c1a']->cmid => 40, $this->pages['c1b']->cmid => 10], $this->course1_times());
-        $this->assertEquals(3 - 1, $DB->count_records('block_studyplan_plan'));
+        // Plans are untouched by tutor deletes: learner 1's course 1 plan went earlier, the other two remain.
+        $this->assertEquals(2, $DB->count_records('block_studyplan_plan'));
     }
 
     /**
@@ -302,9 +340,12 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
 
         $userlist = new userlist($ctx2, 'block_studyplan');
         provider::get_users_in_context($userlist);
-        $this->assertEquals([$this->learner1->id], array_map('intval', $userlist->get_userids()));
+        $this->assertEqualsCanonicalizing(
+            [$this->learner1->id, $this->tutor2->id],
+            array_map('intval', $userlist->get_userids())
+        );
 
-        // Anonymised rows do not list user 0.
+        // Once the study times are anonymised, their tutor is no longer listed.
         $DB->set_field('block_studyplan_times', 'usermodified', 0);
         $userlist = new userlist($ctx1, 'block_studyplan');
         provider::get_users_in_context($userlist);
@@ -327,7 +368,9 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         $this->setup_data();
         $ctx1 = \context_course::instance($this->course1->id);
 
-        $approved = [$this->learner1->id, $this->tutor->id];
+        // Tutor 2 has nothing in course 1, so approving them there must not touch their course 2 row,
+        // and the unapproved tutor keeps their own rows in course 1.
+        $approved = [$this->learner1->id, $this->tutor2->id];
         provider::delete_data_for_users(new approved_userlist($ctx1, 'block_studyplan', $approved));
 
         // Learner 1 loses course 1 only; learner 2 stays.
@@ -335,8 +378,16 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         $this->assertTrue($this->has_plan($this->learner1->id, $this->course2->id));
         $this->assertTrue($this->has_plan($this->learner2->id, $this->course1->id));
         $this->assertEquals(2, $DB->count_records('block_studyplan_item'));
-        $this->assertEquals(0, $DB->count_records('block_studyplan_times', ['usermodified' => $this->tutor->id]));
-        $this->assertEquals(2, $DB->count_records('block_studyplan_times'));
+        $this->assertEquals(2, $this->count_times($this->tutor->id, $this->course1->id));
+        $this->assertEquals(1, $this->count_times($this->tutor2->id, $this->course2->id));
+        $this->assertEquals(0, $this->count_times(0));
+
+        // Now the course 1 tutor is approved: only their own rows are anonymised.
+        provider::delete_data_for_users(new approved_userlist($ctx1, 'block_studyplan', [$this->tutor->id]));
+        $this->assertEquals(0, $this->count_times($this->tutor->id));
+        $this->assertEquals(2, $this->count_times(0, $this->course1->id));
+        $this->assertEquals(1, $this->count_times($this->tutor2->id, $this->course2->id));
+        $this->assertEquals(3, $DB->count_records('block_studyplan_times'));
 
         // An empty list is a no-op.
         provider::delete_data_for_users(new approved_userlist($ctx1, 'block_studyplan', []));
