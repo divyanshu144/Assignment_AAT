@@ -46,7 +46,7 @@ final class overview {
      * @param string $filter One of self::FILTERS.
      * @param int $groupid Group to show, 0 for all participants.
      * @return array[] Rows: userid, fullname, profileurl, hasplan, examdate (int|null), status, behindcount,
-     *                 percent, lastcompleted (int|null), messageurl and summary (the learner's summary).
+     *                 percent, lastcompleted (int|null), messageurl, timezone (the learner's) and summary (the learner's summary).
      */
     public static function rows(\stdClass $course, string $filter, int $groupid): array {
         if (!in_array($filter, self::FILTERS, true)) {
@@ -80,6 +80,7 @@ final class overview {
                 'percent' => $summary->percent,
                 'lastcompleted' => $summary->lastcompleted,
                 'messageurl' => (new \moodle_url('/message/index.php', ['id' => $learner->id]))->out(false),
+                'timezone' => \core_date::get_user_timezone($learner),
                 'summary' => $summary,
             ];
         }

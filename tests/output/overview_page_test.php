@@ -90,6 +90,8 @@ final class overview_page_test extends \advanced_testcase {
         [$behind, $noplan] = $data->rows;
 
         $this->assertSame('Bea Behind', $behind->fullname);
+        $this->assertTrue($behind->hasplan);
+        $this->assertSame('Yes', $behind->plan);
         $this->assertSame('2 tasks behind (30m)', $behind->statustext);
         $this->assertStringContainsString('bg-warning', $behind->statusclass);
         $this->assertSame('1 March 2027', $behind->examdate);
@@ -98,7 +100,8 @@ final class overview_page_test extends \advanced_testcase {
         $this->assertStringContainsString('/message/index.php?id=' . $this->behind->id, $behind->messageurl);
         $this->assertStringContainsString('/user/view.php?id=' . $this->behind->id, $behind->profileurl);
 
-        $this->assertSame('No plan yet', $noplan->statustext);
+        $this->assertFalse($noplan->hasplan);
+        $this->assertSame('No plan yet', $noplan->plan);
         $this->assertSame('Not booked', $noplan->examdate);
     }
 
@@ -137,11 +140,15 @@ final class overview_page_test extends \advanced_testcase {
 
         $this->assertStringContainsString('class="generaltable', $html);
         $this->assertStringContainsString('<caption', $html);
-        $this->assertSame(6, substr_count($html, 'scope="col"'));
+        $this->assertSame(7, substr_count($html, 'scope="col"'));
         // Exactly one filter link is the current page, and the status is always words.
         $this->assertSame(1, substr_count($html, 'aria-current="page"'));
         $this->assertStringContainsString('2 tasks behind (30m)', $html);
-        $this->assertStringContainsString('No plan yet', $html);
+        // Plan column: Yes / No plan yet. A learner without a plan has no status badge, only a hidden explanation.
+        $this->assertStringContainsString('<td>Yes</td>', $html);
+        $this->assertStringContainsString('<td>No plan yet</td>', $html);
+        $this->assertSame(1, substr_count($html, 'class="badge'));
+        $this->assertStringContainsString('No status until a plan is made', $html);
         $this->assertStringContainsString('Not booked', $html);
         // The message link's accessible name carries the learner's name.
         $this->assertMatchesRegularExpression('/Message\s*<span class="visually-hidden">\s*Nia Noplan/', $html);
@@ -157,5 +164,24 @@ final class overview_page_test extends \advanced_testcase {
 
         $this->assertStringContainsString('No learners match this view.', $html);
         $this->assertStringNotContainsString('<table', $html);
+    }
+
+    public function test_exam_date_is_shown_in_the_learners_timezone(): void {
+        global $PAGE;
+        $this->setup_class();
+        // Midnight on 1 March 2027 in Tokyo is still 28 February for a tutor in London.
+        $tokyo = $this->getDataGenerator()->create_user(['timezone' => 'Asia/Tokyo']);
+        $this->getDataGenerator()->enrol_user($tokyo->id, $this->course->id, 'student');
+        $exam = (new \DateTimeImmutable('2027-03-01', new \DateTimeZone('Asia/Tokyo')))->getTimestamp();
+        (new plan_service($this->course))->create_or_replan((int) $tokyo->id, $exam, 300);
+        $this->setTimezone('Europe/London', 'Europe/London');
+        $url = new \moodle_url('/blocks/studyplan/overview.php', ['courseid' => $this->course->id]);
+        $PAGE->set_url($url);
+
+        $page = new overview_page($this->course, overview::rows($this->course, 'all', 0), 'all', $url);
+        $data = $page->export_for_template($PAGE->get_renderer('block_studyplan'));
+
+        $row = array_values(array_filter($data->rows, fn($r) => $r->fullname === fullname($tokyo)))[0];
+        $this->assertSame('1 March 2027', $row->examdate);
     }
 }

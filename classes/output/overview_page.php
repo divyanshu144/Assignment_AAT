@@ -80,9 +80,12 @@ class overview_page implements \renderable, \templatable {
             $data->rows[] = (object) [
                 'fullname' => $row['fullname'],
                 'profileurl' => $row['profileurl'],
+                'hasplan' => $row['hasplan'],
+                'plan' => get_string($row['hasplan'] ? 'yes' : 'status_noplan', $row['hasplan'] ? 'moodle' : 'block_studyplan'),
+                // The exam date is midnight in the learner's timezone, so show it in that timezone: the day they picked.
                 'examdate' => $row['examdate'] === null
                     ? get_string('examnotbooked', 'block_studyplan')
-                    : userdate($row['examdate'], $dateformat),
+                    : userdate($row['examdate'], $dateformat, $row['timezone']),
                 'statustext' => $exporter->status_text(),
                 'statusclass' => $exporter->status_class(),
                 'progress' => get_string('overview_percent', 'block_studyplan', $row['percent']),

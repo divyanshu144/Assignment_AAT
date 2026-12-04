@@ -23,8 +23,8 @@
 
     Context variables required for this template:
     * filters - Each: label, url, current
-    * hasrows, rows - Each: fullname, profileurl, examdate, statustext, statusclass, progress,
-      hascompleted, lastcompleted, messageurl
+    * hasrows, rows - Each: fullname, profileurl, hasplan, plan, examdate, statustext, statusclass,
+      progress, hascompleted, lastcompleted, messageurl
     * hasmessaging - Whether to show the message links
 
     Example context (json):
@@ -40,6 +40,8 @@
             {
                 "fullname": "Learner One",
                 "profileurl": "https://example.com/user/view.php?id=7&course=2",
+                "hasplan": true,
+                "plan": "Yes",
                 "examdate": "1 March 2027",
                 "statustext": "2 tasks behind (50m)",
                 "statusclass": "bg-warning text-dark",
@@ -73,6 +75,7 @@
             <thead>
                 <tr>
                     <th scope="col">{{#str}} overview_col_learner, block_studyplan {{/str}}</th>
+                    <th scope="col">{{#str}} overview_col_plan, block_studyplan {{/str}}</th>
                     <th scope="col">{{#str}} examdate, block_studyplan {{/str}}</th>
                     <th scope="col">{{#str}} overview_col_status, block_studyplan {{/str}}</th>
                     <th scope="col">{{#str}} overview_col_progress, block_studyplan {{/str}}</th>
@@ -84,8 +87,12 @@
                 {{#rows}}
                 <tr>
                     <td><a href="{{profileurl}}">{{fullname}}</a></td>
+                    <td>{{plan}}</td>
                     <td>{{examdate}}</td>
-                    <td><span class="badge {{statusclass}}">{{statustext}}</span></td>
+                    <td>
+                        {{#hasplan}}<span class="badge {{statusclass}}">{{statustext}}</span>{{/hasplan}}
+                        {{^hasplan}}<span aria-hidden="true">&ndash;</span><span class="visually-hidden">{{#str}} overview_nostatus, block_studyplan {{/str}}</span>{{/hasplan}}
+                    </td>
                     <td>{{progress}}</td>
                     <td>
                         {{#hascompleted}}{{lastcompleted}}{{/hascompleted}}
