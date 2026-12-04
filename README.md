@@ -12,9 +12,11 @@ Written for the ALFEE bookkeeping courses (long, self-paced courses that end in 
 
 | The block on the course page | The learner's full plan |
 |---|---|
-| ![The My Study Plan block: a 71% progress ring, "10 tasks ahead, nice work", exam in 11 weeks, and the next activities to do](docs/screenshots/block.png) | ![The full plan page: On track, 4% complete, projected finish date, exam date, time left this week, and this week's activities with tick boxes](docs/screenshots/plan-page.jpg) |
+| ![The My Study Plan block: a 71% progress ring, "10 tasks ahead, nice work", exam in 11 weeks, and the next activities to do](docs/screenshots/block.png) | ![The full plan page: On track, 4% complete, projected finish date, exam date, time left this week, and this week's activities with tick boxes and a Print my plan button](docs/screenshots/plan-page.jpg) |
 | **Tutor: class overview** | **Tutor: study times** |
-| ![Class overview table with each learner's plan, exam date, status, progress, last completed date and a message link](docs/screenshots/class-overview.png) | ![Study times page: set minutes for every activity of one type, or per activity](docs/screenshots/study-times.jpg) |
+| ![Class overview table with each learner's plan, exam date, status, progress, last completed date, a message link, and a download option for CSV or Excel](docs/screenshots/class-overview.jpg) | ![Study times page: set minutes for every activity of one type, or per activity](docs/screenshots/study-times.jpg) |
+| **Learner: Dashboard** | |
+| ![The My Study Plan block on the learner's Dashboard: one row per course with status, percent complete and the next thing to do](docs/screenshots/dashboard.png) | |
 
 ## Install
 
