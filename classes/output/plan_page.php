@@ -16,7 +16,6 @@
 
 namespace block_studyplan\output;
 
-use block_studyplan\local\activity;
 use block_studyplan\local\planner;
 use block_studyplan\local\summary;
 
@@ -60,32 +59,33 @@ class plan_page implements \renderable, \templatable {
         $summary = $this->summary;
         $context = \context_course::instance($this->course->id);
         $tz = \core_date::get_user_timezone_object();
+        $exporter = new summary_exporter($summary, $context);
 
         $data = new \stdClass();
         $data->hasplan = $summary->hasplan;
         $data->hasactivities = $summary->hasactivities;
         $data->percent = $summary->percent;
         $data->percenttext = get_string('percentcomplete', 'block_studyplan', $summary->percent);
-        $data->statustext = $summary->hasplan ? $this->status_text() : get_string('status_noplan', 'block_studyplan');
-        $data->statusclass = $this->status_class();
+        $data->statustext = $exporter->status_text();
+        $data->statusclass = $exporter->status_class();
         $data->examline = $summary->examdate === null
             ? ''
-            : get_string('examon', 'block_studyplan', $this->date($summary->examdate));
-        $data->readiness = $summary->hasplan ? $this->readiness($tz) : '';
+            : get_string('examon', 'block_studyplan', $exporter->date($summary->examdate));
+        $data->readiness = $summary->hasplan ? $this->readiness($tz, $exporter) : '';
         $data->thisweekload = $summary->hasplan && $summary->thisweekminutes > 0
             ? get_string('thisweekload', 'block_studyplan', renderer::format_minutes($summary->thisweekminutes))
             : '';
         $data->minutesperweek = renderer::format_minutes($summary->minutesperweek);
 
-        $data->catchup = $this->items($summary->catchup, $context, 'studyplan-tick-catchup-');
+        $data->catchup = $exporter->items($summary->catchup, 'studyplan-tick-catchup-');
         $data->hascatchup = !empty($data->catchup);
 
         $data->weeks = [];
         foreach ($summary->weeks as $week) {
-            $data->weeks[] = $this->week($week, $context, $tz);
+            $data->weeks[] = $this->week($week, $exporter);
         }
 
-        $data->newactivities = $this->items($summary->newactivities, $context, 'studyplan-tick-');
+        $data->newactivities = $exporter->items($summary->newactivities, 'studyplan-tick-');
         $data->hasnewactivities = !empty($data->newactivities);
 
         $data->formhtml = $this->formhtml;
@@ -98,48 +98,13 @@ class plan_page implements \renderable, \templatable {
     }
 
     /**
-     * The status pill's wording.
-     *
-     * @return string
-     */
-    private function status_text(): string {
-        $summary = $this->summary;
-        switch ($summary->status) {
-            case 'behind':
-                return get_string('status_behind', 'block_studyplan', [
-                    'count' => $summary->behindcount,
-                    'time' => renderer::format_minutes($summary->behindminutes),
-                ]);
-            case 'ahead':
-                return get_string('status_ahead', 'block_studyplan', ['count' => $summary->aheadcount]);
-            case 'complete':
-                return get_string('status_complete', 'block_studyplan');
-            default:
-                return get_string('status_ontrack', 'block_studyplan');
-        }
-    }
-
-    /**
-     * The Bootstrap badge colour for the status. Colour backs up the wording, it never replaces it.
-     *
-     * @return string
-     */
-    private function status_class(): string {
-        return match ($this->summary->status) {
-            'behind' => 'bg-warning text-dark',
-            'ahead', 'complete' => 'bg-success',
-            'noplan' => 'bg-secondary',
-            default => 'bg-primary',
-        };
-    }
-
-    /**
      * The exam-readiness message, or an empty string when there is nothing useful to say.
      *
      * @param \DateTimeZone $tz The learner's timezone.
+     * @param summary_exporter $exporter The shared exporter.
      * @return string
      */
-    private function readiness(\DateTimeZone $tz): string {
+    private function readiness(\DateTimeZone $tz, summary_exporter $exporter): string {
         $summary = $this->summary;
         if ($summary->examstate === 'passed') {
             return get_string('readiness_passed', 'block_studyplan');
@@ -149,7 +114,7 @@ class plan_page implements \renderable, \templatable {
             return '';
         }
         // The remaining work is done by the end of that week: its Sunday.
-        $finish = $this->date($this->week_end($summary->projectedfinish, $tz));
+        $finish = $exporter->finish_date();
         $hours = renderer::format_minutes($summary->minutesperweek);
 
         switch ($summary->examstate) {
@@ -178,11 +143,10 @@ class plan_page implements \renderable, \templatable {
      * Export one planned week.
      *
      * @param array $week An entry from summary::$weeks.
-     * @param \context $context The course context.
-     * @param \DateTimeZone $tz The learner's timezone.
+     * @param summary_exporter $exporter The shared exporter.
      * @return \stdClass
      */
-    private function week(array $week, \context $context, \DateTimeZone $tz): \stdClass {
+    private function week(array $week, summary_exporter $exporter): \stdClass {
         $total = count($week['items']);
         $export = new \stdClass();
         $export->week = $week['week'];
@@ -193,69 +157,13 @@ class plan_page implements \renderable, \templatable {
             ? get_string('thisweek', 'block_studyplan')
             : get_string('weekn', 'block_studyplan', $week['week']);
         $export->range = get_string('weekrange', 'block_studyplan', [
-            'start' => $this->date($week['start']),
-            'end' => $this->date($this->week_end($week['start'], $tz)),
+            'start' => $exporter->date($week['start']),
+            'end' => $exporter->date($exporter->week_end($week['start'])),
         ]);
         $export->minutes = renderer::format_minutes($week['minutes']);
         $export->planned = get_string('weekplanned', 'block_studyplan', $export->minutes);
         $export->progress = get_string('weekdone', 'block_studyplan', ['done' => $week['donecount'], 'total' => $total]);
-        $export->items = $this->items($week['items'], $context, 'studyplan-tick-');
+        $export->items = $exporter->items($week['items'], 'studyplan-tick-');
         return $export;
-    }
-
-    /**
-     * Export activities as rows of the shared activity_item template.
-     *
-     * @param activity[] $activities The activities.
-     * @param \context $context The course context, for formatting names.
-     * @param string $idprefix Prefix for the tick box ids. A row that appears twice on the page
-     *                         (in "Catch up" and in its week) needs a different prefix each time.
-     * @return array
-     */
-    private function items(array $activities, \context $context, string $idprefix): array {
-        $currentweek = $this->summary->currentweek;
-        $rows = [];
-        foreach ($activities as $activity) {
-            $name = format_string($activity->name, true, ['context' => $context]);
-            $plainname = html_entity_decode(strip_tags($name), ENT_QUOTES);
-            $rows[] = (object) [
-                'cmid' => $activity->cmid,
-                'tickid' => $idprefix . $activity->cmid,
-                'name' => $name,
-                'plainname' => $plainname,
-                'ticklabel' => get_string('markasdone', 'block_studyplan', $plainname),
-                'url' => $activity->url,
-                'hasurl' => $activity->url !== '',
-                'minutes' => renderer::format_minutes($activity->minutes),
-                'manual' => $activity->manual,
-                'complete' => $activity->complete,
-                'overdue' => !$activity->complete
-                    && $activity->plannedweek !== null
-                    && $activity->plannedweek < $currentweek,
-                'modfullname' => $activity->modfullname,
-            ];
-        }
-        return $rows;
-    }
-
-    /**
-     * Format a timestamp as a date.
-     *
-     * @param int $time The timestamp.
-     * @return string
-     */
-    private function date(int $time): string {
-        return userdate($time, get_string('strftimedaydate', 'langconfig'));
-    }
-
-    /**
-     * The Sunday of the week that starts at a given time, kept in the learner's timezone across clock changes.
-     *
-     * @param int $weekstart Start of a week (Monday 00:00).
-     * @param \DateTimeZone $tz The learner's timezone.
-     * @return int
-     */
-    private function week_end(int $weekstart, \DateTimeZone $tz): int {
-        return (new \DateTimeImmutable('@' . $weekstart))->setTimezone($tz)->modify('+6 days')->getTimestamp();
     }
 }

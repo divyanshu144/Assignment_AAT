@@ -1,0 +1,114 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+namespace block_studyplan\output;
+
+use block_studyplan\local\plan_service;
+
+/**
+ * Tests for the wording shared by the block and the full-plan page.
+ *
+ * @package    block_studyplan
+ * @copyright  2026 Divyanshu Charak
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+#[\PHPUnit\Framework\Attributes\CoversClass(summary_exporter::class)]
+final class summary_exporter_test extends \advanced_testcase {
+    /** @var \core\clock Frozen clock. */
+    private \core\clock $clock;
+
+    /**
+     * A course with two one-hour assignments, so a 1h-a-week plan puts one in each week.
+     *
+     * @return array [course, student, first module, second module, plan_service]
+     */
+    private function setup_course(): array {
+        $this->resetAfterTest();
+        $this->setTimezone('Europe/London', 'Europe/London');
+        $now = (new \DateTimeImmutable('2026-12-09 10:00', new \DateTimeZone('Europe/London')))->getTimestamp();
+        $this->clock = $this->mock_clock_with_frozen($now);
+
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course(['enablecompletion' => 1]);
+        $student = $gen->create_user(['timezone' => 'Europe/London']);
+        $gen->enrol_user($student->id, $course->id, 'student');
+        $modules = [];
+        for ($i = 0; $i < 2; $i++) {
+            $modules[] = $gen->create_module('assign', ['course' => $course->id, 'completion' => COMPLETION_TRACKING_MANUAL]);
+        }
+        return [$course, $student, $modules[0], $modules[1], new plan_service($course)];
+    }
+
+    public function test_status_text_is_singular_for_one_task_behind(): void {
+        [$course, $student, , , $service] = $this->setup_course();
+        $service->create_or_replan((int) $student->id, null, 60);
+
+        $this->clock->bump(8 * DAYSECS);
+        $summary = $service->summary((int) $student->id);
+        $exporter = new summary_exporter($summary, \context_course::instance($course->id));
+
+        $this->assertSame('behind', $summary->status);
+        $this->assertSame(1, $summary->behindcount);
+        $this->assertSame('1 task behind (1h)', $exporter->status_text());
+    }
+
+    public function test_status_text_is_plural_for_several_tasks_behind(): void {
+        [$course, $student, , , $service] = $this->setup_course();
+        $service->create_or_replan((int) $student->id, null, 60);
+
+        $this->clock->bump(15 * DAYSECS);
+        $exporter = new summary_exporter($service->summary((int) $student->id), \context_course::instance($course->id));
+
+        $this->assertSame('2 tasks behind (2h)', $exporter->status_text());
+    }
+
+    public function test_status_text_is_singular_for_one_task_ahead(): void {
+        [$course, $student, , $second, $service] = $this->setup_course();
+        $service->create_or_replan((int) $student->id, null, 60);
+        $cm = get_fast_modinfo($course, $student->id)->get_cm($second->cmid);
+        (new \completion_info($course))->update_state($cm, COMPLETION_COMPLETE, $student->id);
+
+        $summary = $service->summary((int) $student->id);
+        $exporter = new summary_exporter($summary, \context_course::instance($course->id));
+
+        $this->assertSame('ahead', $summary->status);
+        $this->assertSame('1 task ahead, nice work', $exporter->status_text());
+    }
+
+    public function test_finish_date_is_the_sunday_of_the_projected_week(): void {
+        [$course, $student, , , $service] = $this->setup_course();
+        $service->create_or_replan((int) $student->id, null, 60);
+
+        $exporter = new summary_exporter($service->summary((int) $student->id), \context_course::instance($course->id));
+
+        // Two hours of work at an hour a week: done in the week of Mon 14 Dec, which ends Sun 20 Dec.
+        $this->assertStringContainsString('20 December 2026', $exporter->finish_date());
+    }
+
+    public function test_items_use_the_given_tick_id_prefix(): void {
+        [$course, $student, , , $service] = $this->setup_course();
+        $service->create_or_replan((int) $student->id, null, 60);
+        $summary = $service->summary((int) $student->id);
+        $exporter = new summary_exporter($summary, \context_course::instance($course->id));
+
+        $rows = $exporter->items($summary->upnext, 'studyplan-tick-block-');
+
+        $this->assertCount(2, $rows);
+        $this->assertSame('studyplan-tick-block-' . $rows[0]->cmid, $rows[0]->tickid);
+        $this->assertTrue($rows[0]->manual);
+        $this->assertFalse($rows[0]->overdue);
+    }
+}

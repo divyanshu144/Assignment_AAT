@@ -35,6 +35,16 @@ class renderer extends \plugin_renderer_base {
     }
 
     /**
+     * Render the compact block on the course page.
+     *
+     * @param block_content $content The block content.
+     * @return string HTML.
+     */
+    public function render_block_content(block_content $content): string {
+        return $this->render_from_template('block_studyplan/block', $content->export_for_template($this));
+    }
+
+    /**
      * Study minutes as people say them: "45m", "1h", "1h 30m".
      *
      * @param int $minutes Minutes.

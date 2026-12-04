@@ -48,17 +48,82 @@ class block_studyplan extends block_base {
     }
 
     /**
-     * Returns the block content (empty until the learner and teacher views are added).
+     * The block has no site-wide settings.
+     *
+     * @return bool
+     */
+    public function has_config(): bool {
+        return false;
+    }
+
+    /**
+     * Each block instance has its own settings (the suggested hours).
+     *
+     * @return bool
+     */
+    public function instance_allow_config(): bool {
+        return true;
+    }
+
+    /**
+     * Returns the block content: the learner's plan summary, an invitation to make a plan, or the
+     * teacher's overview. Empty (so Moodle hides the block) for anyone else.
      *
      * @return stdClass
      */
     public function get_content(): stdClass {
+        global $USER;
+
         if ($this->content !== null) {
             return $this->content;
         }
         $this->content = new stdClass();
         $this->content->text = '';
         $this->content->footer = '';
+
+        $course = $this->page->course;
+        if ((int) $course->id === SITEID || !isloggedin() || isguestuser()) {
+            return $this->content;
+        }
+        $context = context_course::instance($course->id);
+        $service = new \block_studyplan\local\plan_service($course);
+
+        if (has_capability('block/studyplan:plan', $context)) {
+            $summary = $service->summary((int) $USER->id);
+            $content = new \block_studyplan\output\block_content($course, $summary);
+        } else {
+            $viewreports = has_capability('block/studyplan:viewreports', $context);
+            $managetimes = has_capability('block/studyplan:managetimes', $context);
+            if (!$viewreports && !$managetimes) {
+                return $this->content;
+            }
+            $content = new \block_studyplan\output\block_content($course, null, [
+                'viewreports' => $viewreports,
+                'managetimes' => $managetimes,
+            ] + $this->count_plans($service, $context));
+        }
+        $this->content->text = $this->page->get_renderer('block_studyplan')->render($content);
         return $this->content;
+    }
+
+    /**
+     * How many enrolled learners have a plan, and how many of them are behind.
+     *
+     * @param \block_studyplan\local\plan_service $service The course's plan service.
+     * @param context_course $context The course context.
+     * @return array The 'plans' and 'behind' counts.
+     */
+    private function count_plans(\block_studyplan\local\plan_service $service, context_course $context): array {
+        $learners = get_enrolled_users($context, 'block/studyplan:plan', 0, 'u.id', null, 0, 0, true);
+        $plans = (new \block_studyplan\local\plan_repository())->get_for_course((int) $context->instanceid);
+        $count = 0;
+        $behind = 0;
+        foreach (array_intersect_key($plans, $learners) as $userid => $plan) {
+            $count++;
+            if ($service->summary($userid)->status === 'behind') {
+                $behind++;
+            }
+        }
+        return ['plans' => $count, 'behind' => $behind];
     }
 }

@@ -5,3 +5,30 @@
 .block-studyplan-plan .block-studyplan-minutes {
     white-space: nowrap;
 }
+
+.block-studyplan-ring {
+    --pct: 0;
+    --block-studyplan-ring-size: 4.5rem;
+
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--block-studyplan-ring-size);
+    height: var(--block-studyplan-ring-size);
+    border-radius: 50%;
+    background: conic-gradient(var(--bs-primary, #0f6cbf) calc(var(--pct) * 1%), var(--bs-gray-300, #dee2e6) 0);
+    font-weight: 700;
+}
+
+.block-studyplan-ring::before {
+    content: "";
+    position: absolute;
+    inset: 0.4rem;
+    border-radius: 50%;
+    background: var(--bs-body-bg, #fff);
+}
+
+.block-studyplan-ring span {
+    position: relative;
+}

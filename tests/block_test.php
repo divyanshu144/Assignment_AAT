@@ -1,0 +1,251 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+namespace block_studyplan;
+
+use block_studyplan\local\plan_service;
+
+/**
+ * Tests for what the block shows on the course page.
+ *
+ * @package    block_studyplan
+ * @copyright  2026 Divyanshu Charak
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+#[\PHPUnit\Framework\Attributes\CoversClass(\block_studyplan::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(output\block_content::class)]
+final class block_test extends \advanced_testcase {
+    /** @var \core\clock Frozen clock. */
+    private \core\clock $clock;
+
+    /**
+     * A course with three manually completed activities and a London student, clock frozen on Wed 9 Dec 2026.
+     *
+     * @return array [course, student]
+     */
+    private function setup_course(): array {
+        $this->resetAfterTest();
+        $this->setTimezone('Europe/London', 'Europe/London');
+        $now = (new \DateTimeImmutable('2026-12-09 10:00', new \DateTimeZone('Europe/London')))->getTimestamp();
+        $this->clock = $this->mock_clock_with_frozen($now);
+
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course(['enablecompletion' => 1]);
+        $student = $gen->create_user(['timezone' => 'Europe/London']);
+        $gen->enrol_user($student->id, $course->id, 'student');
+        foreach (['page', 'page', 'url'] as $modname) {
+            $gen->create_module($modname, ['course' => $course->id, 'completion' => COMPLETION_TRACKING_MANUAL]);
+        }
+        return [$course, $student];
+    }
+
+    /**
+     * Build the block as it would appear on a course page.
+     *
+     * @param \stdClass $course The course.
+     * @return \block_studyplan
+     */
+    private function create_block(\stdClass $course): \block_studyplan {
+        global $DB;
+        $context = \context_course::instance($course->id);
+        $instance = $this->getDataGenerator()->create_block('studyplan', [
+            'parentcontextid' => $context->id,
+            'pagetypepattern' => 'course-view-*',
+        ]);
+        $page = new \moodle_page();
+        $page->set_course($course);
+        $page->set_pagetype('course-view-topics');
+        return block_instance('studyplan', $DB->get_record('block_instances', ['id' => $instance->id]), $page);
+    }
+
+    /**
+     * The block's HTML for the current user.
+     *
+     * @param \stdClass $course The course.
+     * @return string
+     */
+    private function content(\stdClass $course): string {
+        return $this->create_block($course)->get_content()->text;
+    }
+
+    public function test_content_for_learner_without_plan_has_create_link(): void {
+        [$course, $student] = $this->setup_course();
+        $this->setUser($student);
+
+        $html = $this->content($course);
+
+        $this->assertStringContainsString('Create my plan', $html);
+        $this->assertStringContainsString('/blocks/studyplan/plan.php?courseid=' . $course->id, $html);
+        $this->assertStringNotContainsString('block-studyplan-ring', $html);
+    }
+
+    public function test_content_for_learner_with_plan_shows_status(): void {
+        [$course, $student] = $this->setup_course();
+        $examdate = (new \DateTimeImmutable('2027-03-01', new \DateTimeZone('Europe/London')))->getTimestamp();
+        (new plan_service($course))->create_or_replan((int) $student->id, $examdate, 300);
+        $this->setUser($student);
+
+        $html = $this->content($course);
+
+        $this->assertStringContainsString('block-studyplan-ring', $html);
+        $this->assertStringContainsString('--pct: 0', $html);
+        $this->assertStringContainsString('0% of your plan complete', $html);
+        $this->assertStringContainsString('On track', $html);
+        $this->assertStringContainsString('Exam in 12 weeks', $html);
+        $this->assertStringContainsString('About 50m still to do this week', $html);
+        $this->assertSame(3, substr_count($html, 'class="form-check-input block-studyplan-tick"'));
+        $this->assertSame(3, substr_count($html, 'id="studyplan-tick-block-'));
+        $this->assertSame(3, preg_match_all('/<input[^>]*data-cmid="\d+"/s', $html));
+        $this->assertStringContainsString('Open my full plan', $html);
+        $this->assertStringContainsString('/blocks/studyplan/plan.php?courseid=' . $course->id, $html);
+        $this->assertStringNotContainsString('Create my plan', $html);
+    }
+
+    public function test_content_without_exam_shows_projected_finish(): void {
+        [$course, $student] = $this->setup_course();
+        (new plan_service($course))->create_or_replan((int) $student->id, null, 300);
+        $this->setUser($student);
+
+        $html = $this->content($course);
+
+        $this->assertStringContainsString('finish around', $html);
+        $this->assertStringContainsString('At this pace', $html);
+        $this->assertStringNotContainsString('Exam in', $html);
+    }
+
+    public function test_content_shows_overdue_and_behind(): void {
+        [$course, $student] = $this->setup_course();
+        (new plan_service($course))->create_or_replan((int) $student->id, null, 300);
+        $this->clock->bump(8 * DAYSECS);
+        $this->setUser($student);
+
+        $html = $this->content($course);
+
+        $this->assertStringContainsString('3 tasks behind', $html);
+        $this->assertStringContainsString('Overdue', $html);
+    }
+
+    public function test_content_for_learner_with_nothing_to_plan(): void {
+        $this->resetAfterTest();
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course(['enablecompletion' => 1]);
+        $student = $gen->create_user();
+        $gen->enrol_user($student->id, $course->id, 'student');
+        (new plan_service($course))->create_or_replan((int) $student->id, null, 300);
+        $this->setUser($student);
+
+        $html = $this->content($course);
+
+        $this->assertStringContainsString('There is nothing to plan yet', $html);
+        $this->assertStringNotContainsString('Up next', $html);
+    }
+
+    public function test_content_when_everything_is_done(): void {
+        [$course, $student] = $this->setup_course();
+        (new plan_service($course))->create_or_replan((int) $student->id, null, 300);
+        foreach (get_fast_modinfo($course, $student->id)->get_cms() as $cm) {
+            (new \completion_info($course))->update_state($cm, COMPLETION_COMPLETE, $student->id);
+        }
+        $this->setUser($student);
+
+        $html = $this->content($course);
+
+        $this->assertStringContainsString('All done. Brilliant work!', $html);
+        $this->assertStringContainsString('100% of your plan complete', $html);
+        $this->assertStringNotContainsString('Up next', $html);
+    }
+
+    public function test_content_for_teacher_shows_links(): void {
+        [$course, $student] = $this->setup_course();
+        $gen = $this->getDataGenerator();
+        $other = $gen->create_user(['timezone' => 'Europe/London']);
+        $gen->enrol_user($other->id, $course->id, 'student');
+        $service = new plan_service($course);
+        $service->create_or_replan((int) $student->id, null, 300);
+        $service->create_or_replan((int) $other->id, null, 300);
+        $this->clock->bump(8 * DAYSECS);
+        // One learner catches up completely, the other stays behind.
+        foreach (get_fast_modinfo($course, $other->id)->get_cms() as $cm) {
+            (new \completion_info($course))->update_state($cm, COMPLETION_COMPLETE, $other->id);
+        }
+        $teacher = $gen->create_user();
+        $gen->enrol_user($teacher->id, $course->id, 'editingteacher');
+        $this->setUser($teacher);
+
+        $html = $this->content($course);
+
+        $this->assertStringContainsString('2 learners have a plan', $html);
+        $this->assertStringContainsString('1 is behind', $html);
+        $this->assertStringContainsString('Class overview', $html);
+        $this->assertStringContainsString('/blocks/studyplan/overview.php?courseid=' . $course->id, $html);
+        $this->assertStringContainsString('Set study times', $html);
+        $this->assertStringContainsString('/blocks/studyplan/times.php?courseid=' . $course->id, $html);
+        $this->assertStringNotContainsString('Create my plan', $html);
+    }
+
+    public function test_teacher_without_managetimes_sees_only_the_overview_link(): void {
+        [$course] = $this->setup_course();
+        $gen = $this->getDataGenerator();
+        $teacher = $gen->create_user();
+        $gen->enrol_user($teacher->id, $course->id, 'teacher');
+        $this->setUser($teacher);
+
+        $html = $this->content($course);
+
+        $this->assertStringContainsString('0 learners have a plan', $html);
+        $this->assertStringContainsString('Class overview', $html);
+        $this->assertStringNotContainsString('Set study times', $html);
+    }
+
+    public function test_content_empty_for_guest(): void {
+        [$course] = $this->setup_course();
+        $this->setGuestUser();
+
+        $this->assertSame('', $this->content($course));
+    }
+
+    public function test_content_empty_for_user_with_no_capability(): void {
+        [$course] = $this->setup_course();
+        $this->setUser($this->getDataGenerator()->create_user());
+
+        $this->assertSame('', $this->content($course));
+    }
+
+    public function test_content_empty_when_not_on_a_course_page(): void {
+        global $DB;
+        [$course, $student] = $this->setup_course();
+        $instance = $this->getDataGenerator()->create_block('studyplan', [
+            'parentcontextid' => \context_course::instance($course->id)->id,
+        ]);
+        $page = new \moodle_page();
+        $page->set_course(get_site());
+        $this->setUser($student);
+
+        $block = block_instance('studyplan', $DB->get_record('block_instances', ['id' => $instance->id]), $page);
+
+        $this->assertSame('', $block->get_content()->text);
+    }
+
+    public function test_block_declares_its_capabilities(): void {
+        [$course] = $this->setup_course();
+        $block = $this->create_block($course);
+
+        $this->assertSame(['course-view' => true], $block->applicable_formats());
+        $this->assertFalse($block->instance_allow_multiple());
+        $this->assertFalse($block->has_config());
+        $this->assertTrue($block->instance_allow_config());
+    }
+}

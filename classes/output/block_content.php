@@ -1,0 +1,137 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+namespace block_studyplan\output;
+
+use block_studyplan\local\summary;
+
+/**
+ * Everything the compact block template needs: the learner's summary, an invitation to make a plan,
+ * or the teacher's one-line overview.
+ *
+ * @package    block_studyplan
+ * @copyright  2026 Divyanshu Charak
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class block_content implements \renderable, \templatable {
+    /** @var \stdClass The course. */
+    private \stdClass $course;
+
+    /** @var summary|null The learner's summary, or null in the teacher view. */
+    private ?summary $summary;
+
+    /** @var array|null Teacher view data (plans, behind, viewreports, managetimes), or null for learners. */
+    private ?array $teacher;
+
+    /**
+     * Constructor.
+     *
+     * @param \stdClass $course The course.
+     * @param summary|null $summary The learner's summary; null for the teacher view.
+     * @param array|null $teacher For the teacher view: 'plans' and 'behind' counts, and the
+     *                            'viewreports' and 'managetimes' flags for the links to show.
+     */
+    public function __construct(\stdClass $course, ?summary $summary, ?array $teacher = null) {
+        $this->course = $course;
+        $this->summary = $summary;
+        $this->teacher = $teacher;
+    }
+
+    /**
+     * Export the block for its mustache template.
+     *
+     * @param \renderer_base $output The renderer.
+     * @return \stdClass
+     */
+    public function export_for_template(\renderer_base $output): \stdClass {
+        $courseid = (int) $this->course->id;
+        $data = new \stdClass();
+        $data->isteacher = $this->teacher !== null;
+        $data->hasplan = $this->summary !== null && $this->summary->hasplan;
+        $data->noplan = !$data->isteacher && !$data->hasplan;
+        $data->planurl = (new \moodle_url('/blocks/studyplan/plan.php', ['courseid' => $courseid]))->out(false);
+
+        if ($data->isteacher) {
+            $this->export_teacher($data, $courseid);
+        } else if ($data->hasplan) {
+            $this->export_plan($data);
+        }
+        return $data;
+    }
+
+    /**
+     * Add the teacher view's counts and links.
+     *
+     * @param \stdClass $data The template data.
+     * @param int $courseid The course id.
+     */
+    private function export_teacher(\stdClass $data, int $courseid): void {
+        $teacher = $this->teacher;
+        $plans = (int) $teacher['plans'];
+        $behind = (int) $teacher['behind'];
+        $data->plans = get_string($plans === 1 ? 'teacher_plans_one' : 'teacher_plans', 'block_studyplan', $plans);
+        $data->behind = get_string($behind === 1 ? 'teacher_behind_one' : 'teacher_behind', 'block_studyplan', $behind);
+        $data->canviewreports = !empty($teacher['viewreports']);
+        $data->overviewurl = (new \moodle_url('/blocks/studyplan/overview.php', ['courseid' => $courseid]))->out(false);
+        $data->canmanagetimes = !empty($teacher['managetimes']);
+        $data->timesurl = (new \moodle_url('/blocks/studyplan/times.php', ['courseid' => $courseid]))->out(false);
+    }
+
+    /**
+     * Add the learner's ring, status, exam line, load and up-next list.
+     *
+     * @param \stdClass $data The template data.
+     */
+    private function export_plan(\stdClass $data): void {
+        $summary = $this->summary;
+        $exporter = new summary_exporter($summary, \context_course::instance($this->course->id));
+
+        $data->hasactivities = $summary->hasactivities;
+        $data->complete = $summary->hasactivities && $summary->status === 'complete';
+        $data->percent = $summary->percent;
+        $data->percenttext = get_string('percentcomplete', 'block_studyplan', $summary->percent);
+        $data->statustext = $exporter->status_text();
+        $data->statusclass = $exporter->status_class();
+        $data->examline = $this->exam_line($exporter);
+        $data->thisweekload = $summary->thisweekminutes > 0
+            ? get_string('thisweekload', 'block_studyplan', renderer::format_minutes($summary->thisweekminutes))
+            : '';
+        $data->upnext = $exporter->items(array_slice($summary->upnext, 0, 3), 'studyplan-tick-block-');
+        $data->hasupnext = !empty($data->upnext);
+    }
+
+    /**
+     * The one-line exam message: weeks to go, a passed exam, or when the learner will finish at this pace.
+     *
+     * @param summary_exporter $exporter The shared exporter.
+     * @return string
+     */
+    private function exam_line(summary_exporter $exporter): string {
+        $summary = $this->summary;
+        if ($summary->examstate === 'passed') {
+            return get_string('exampassed', 'block_studyplan');
+        }
+        if ($summary->examdate !== null && $summary->examweeksleft !== null) {
+            $weeks = $summary->examweeksleft;
+            if ($weeks <= 0) {
+                return get_string('examweeks_this', 'block_studyplan');
+            }
+            return get_string($weeks === 1 ? 'examweeks_one' : 'examweeks', 'block_studyplan', $weeks);
+        }
+        $finish = $exporter->finish_date();
+        return $finish === '' ? '' : get_string('blockfinish', 'block_studyplan', $finish);
+    }
+}

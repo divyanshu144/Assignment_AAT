@@ -1,0 +1,107 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+{{!
+    @template block_studyplan/block
+
+    The compact Study Plan block on the course page. A learner without a plan sees an invitation; a
+    learner with a plan sees a progress ring, their status, the exam line, this week's load, up to
+    three things to do next and a link to the full plan; a teacher sees how many learners have a
+    plan and how many are behind, with links to the class tools.
+
+    The ring is decorative (aria-hidden); the same figure is given to screen readers as text.
+
+    Context variables required for this template:
+    * isteacher, noplan, hasplan - Which view to show
+    * planurl - Link to the full-plan page (setup form when there is no plan)
+    * hasactivities, complete - Whether there is anything to plan, and whether it is all done
+    * percent, percenttext - Progress and its text equivalent
+    * statustext, statusclass - The status pill's wording and badge colour classes
+    * examline, thisweekload - Summary lines (may be empty)
+    * hasupnext, upnext - The next things to do, as activity_item rows
+    * plans, behind, canviewreports, overviewurl, canmanagetimes, timesurl - The teacher view
+
+    Example context (json):
+    {
+        "isteacher": false,
+        "noplan": false,
+        "hasplan": true,
+        "planurl": "https://example.com/blocks/studyplan/plan.php?courseid=2",
+        "hasactivities": true,
+        "complete": false,
+        "percent": 38,
+        "percenttext": "38% of your plan complete",
+        "statustext": "2 tasks behind (50m)",
+        "statusclass": "bg-warning text-dark",
+        "examline": "Exam in 11 weeks",
+        "thisweekload": "About 3h 10m still to do this week",
+        "hasupnext": true,
+        "upnext": [
+            {
+                "cmid": 42, "tickid": "studyplan-tick-block-42", "name": "Quiz: VAT and Discounts",
+                "plainname": "Quiz: VAT and Discounts", "ticklabel": "Mark Quiz: VAT and Discounts as done",
+                "url": "https://example.com/mod/quiz/view.php?id=42", "hasurl": true, "minutes": "20m",
+                "manual": false, "complete": false, "overdue": true
+            }
+        ]
+    }
+}}
+<div class="block-studyplan-block">
+    {{#noplan}}
+        <p>{{#str}} blockinvite, block_studyplan {{/str}}</p>
+        <a class="btn btn-primary" href="{{planurl}}">{{#str}} createplan, block_studyplan {{/str}}</a>
+    {{/noplan}}
+
+    {{#isteacher}}
+        <p class="mb-3">{{plans}} &middot; {{behind}}</p>
+        <ul class="list-unstyled mb-0">
+            {{#canviewreports}}
+                <li class="mb-1"><a href="{{overviewurl}}">{{#str}} classoverview, block_studyplan {{/str}}</a></li>
+            {{/canviewreports}}
+            {{#canmanagetimes}}
+                <li class="mb-1"><a href="{{timesurl}}">{{#str}} settimes, block_studyplan {{/str}}</a></li>
+            {{/canmanagetimes}}
+        </ul>
+    {{/isteacher}}
+
+    {{#hasplan}}
+        {{^hasactivities}}
+            <p class="text-muted">{{#str}} nothingtoplan, block_studyplan {{/str}}</p>
+        {{/hasactivities}}
+        {{#hasactivities}}
+        <div class="d-flex align-items-center gap-3 mb-3">
+            <div class="block-studyplan-ring flex-shrink-0" style="--pct: {{percent}}" aria-hidden="true">
+                <span>{{percent}}%</span>
+            </div>
+            <span class="visually-hidden">{{percenttext}}</span>
+            <div>
+                <span class="badge {{statusclass}}">{{statustext}}</span>
+                {{#examline}}<div class="small">{{examline}}</div>{{/examline}}
+                {{#thisweekload}}<div class="small text-muted">{{thisweekload}}</div>{{/thisweekload}}
+            </div>
+        </div>
+        {{#complete}}
+            <p>{{#str}} allcomplete, block_studyplan {{/str}}</p>
+        {{/complete}}
+        {{#hasupnext}}
+            <h3 class="h6 mb-1">{{#str}} upnext, block_studyplan {{/str}}</h3>
+            <ul class="list-unstyled mb-2">
+                {{#upnext}}{{> block_studyplan/activity_item }}{{/upnext}}
+            </ul>
+        {{/hasupnext}}
+        {{/hasactivities}}
+        <a class="btn btn-secondary btn-sm" href="{{planurl}}">{{#str}} openplan, block_studyplan {{/str}}</a>
+    {{/hasplan}}
+</div>
