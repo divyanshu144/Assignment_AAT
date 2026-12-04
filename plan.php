@@ -34,6 +34,9 @@ $course = get_course($courseid);
 require_login($course);
 $context = context_course::instance($courseid);
 require_capability('block/studyplan:plan', $context);
+if (!is_enrolled($context, $USER, 'block/studyplan:plan', true)) {
+    throw new \moodle_exception('notenrolledlearner', 'block_studyplan', new moodle_url('/course/view.php', ['id' => $courseid]));
+}
 
 $url = new moodle_url('/blocks/studyplan/plan.php', ['courseid' => $courseid]);
 $title = get_string('blocktitle', 'block_studyplan') . ': ' . format_string($course->shortname, true, ['context' => $context]);

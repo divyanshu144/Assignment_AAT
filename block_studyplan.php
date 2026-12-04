@@ -88,7 +88,7 @@ class block_studyplan extends block_base {
         $context = context_course::instance($course->id);
         $service = new \block_studyplan\local\plan_service($course);
 
-        if (has_capability('block/studyplan:plan', $context)) {
+        if (is_enrolled($context, $USER, 'block/studyplan:plan', true)) {
             $summary = $service->summary((int) $USER->id);
             $content = new \block_studyplan\output\block_content($course, $summary);
         } else {

@@ -13,6 +13,7 @@
 
     You should have received a copy of the GNU General Public License
     along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
 {{!
     @template block_studyplan/block
 
@@ -96,7 +97,7 @@
             <p>{{#str}} allcomplete, block_studyplan {{/str}}</p>
         {{/complete}}
         {{#hasupnext}}
-            <h3 class="h6 mb-1">{{#str}} upnext, block_studyplan {{/str}}</h3>
+            <h4 class="h6 mb-1">{{#str}} upnext, block_studyplan {{/str}}</h4>
             <ul class="list-unstyled mb-2">
                 {{#upnext}}{{> block_studyplan/activity_item }}{{/upnext}}
             </ul>

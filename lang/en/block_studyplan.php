@@ -50,6 +50,7 @@ $string['newincourse'] = 'New in this course since your plan was made';
 $string['noactivities'] = 'There is nothing to plan yet. Your plan will include activities that have completion tracking turned on.';
 $string['noexambooked'] = 'I haven\'t booked my exam yet';
 $string['noplanyet'] = 'You do not have a study plan yet. Tell us when your exam is and how much time you have each week, and we will plan every week for you.';
+$string['notenrolledlearner'] = 'Study plans are for learners enrolled in this course.';
 $string['nothingtoplan'] = 'There is nothing to plan yet.';
 $string['openplan'] = 'Open my full plan';
 $string['overdue'] = 'Overdue';

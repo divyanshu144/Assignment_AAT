@@ -210,6 +210,27 @@ final class block_test extends \advanced_testcase {
         $this->assertStringNotContainsString('Set study times', $html);
     }
 
+    public function test_content_for_admin_not_enrolled_shows_teacher_view(): void {
+        [$course] = $this->setup_course();
+        $this->setAdminUser();
+
+        $html = $this->content($course);
+
+        $this->assertStringContainsString('Class overview', $html);
+        $this->assertStringContainsString('Set study times', $html);
+        $this->assertStringNotContainsString('Create my plan', $html);
+    }
+
+    public function test_content_for_suspended_learner_is_not_the_learner_view(): void {
+        [$course] = $this->setup_course();
+        $gen = $this->getDataGenerator();
+        $suspended = $gen->create_user();
+        $gen->enrol_user($suspended->id, $course->id, 'student', 'manual', 0, 0, ENROL_USER_SUSPENDED);
+        $this->setUser($suspended);
+
+        $this->assertSame('', $this->content($course));
+    }
+
     public function test_content_empty_for_guest(): void {
         [$course] = $this->setup_course();
         $this->setGuestUser();
