@@ -22,7 +22,8 @@
 
     Context variables required for this template:
     * hascourses - Whether there is anything to list
-    * courses - The courses: name, url, hasplan, percent, percenttext, statustext, statusclass, hasnext, nexttext
+    * courses - The courses: name, url, hasplan, percenttext, statustext, statusclass, hasnext, nexttext. The name
+      and nexttext are already formatted (escaped) by format_string(), so they are output unescaped.
 
     Example context (json):
     {
@@ -32,7 +33,6 @@
                 "name": "AAT Bookkeeping Level 2",
                 "url": "https://example.com/blocks/studyplan/plan.php?courseid=2",
                 "hasplan": true,
-                "percent": 38,
                 "percenttext": "38% of your plan complete",
                 "statustext": "2 tasks behind (50m)",
                 "statusclass": "bg-warning text-dark",
@@ -56,16 +56,16 @@
         <ul class="list-unstyled mb-0">
             {{#courses}}
                 <li class="mb-3">
-                    <a href="{{url}}" class="fw-bold">{{name}}</a>
+                    <a href="{{url}}" class="fw-bold">{{{name}}}</a>
                     {{#hasplan}}
                         <div>
                             <span class="badge {{statusclass}}">{{statustext}}</span>
                             <span class="small">{{percenttext}}</span>
                         </div>
-                        {{#hasnext}}<div class="small text-muted">{{nexttext}}</div>{{/hasnext}}
+                        {{#hasnext}}<div class="small text-muted">{{{nexttext}}}</div>{{/hasnext}}
                     {{/hasplan}}
                     {{^hasplan}}
-                        <div><a class="btn btn-primary btn-sm mt-1" href="{{url}}">{{#str}} createplan, block_studyplan {{/str}}</a></div>
+                        <div><a class="btn btn-primary btn-sm mt-1" href="{{url}}">{{#str}} createplan, block_studyplan {{/str}}<span class="sr-only visually-hidden"> {{{name}}}</span></a></div>
                     {{/hasplan}}
                 </li>
             {{/courses}}

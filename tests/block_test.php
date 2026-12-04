@@ -327,6 +327,7 @@ final class block_test extends \advanced_testcase {
         $this->assertFalse($block->instance_allow_multiple());
         $this->assertFalse($block->has_config());
         $this->assertTrue($block->instance_allow_config());
+        $this->assertFalse($this->create_dashboard_block($this->getDataGenerator()->create_user())->instance_allow_config());
     }
 
     /**
@@ -408,5 +409,77 @@ final class block_test extends \advanced_testcase {
 
         $this->assertStringContainsString('Know exactly what to study each week', $html);
         $this->assertStringNotContainsString("This shows your study plans", $html);
+    }
+
+    public function test_dashboard_shows_the_signed_in_users_courses_not_the_page_owners(): void {
+        [$course, $student] = $this->setup_course();
+        $this->getDataGenerator()->create_block('studyplan', ['parentcontextid' => \context_course::instance($course->id)->id]);
+        $owner = $this->getDataGenerator()->create_user();
+        $block = $this->create_dashboard_block($owner);
+        $this->setUser($student);
+
+        $html = $block->get_content()->text;
+
+        $this->assertStringContainsString(format_string($course->fullname), $html);
+        $this->assertStringContainsString("/blocks/studyplan/plan.php?courseid={$course->id}", $html);
+    }
+
+    public function test_default_dashboard_editor_only_explains_the_block(): void {
+        global $DB;
+        [$course, $student] = $this->setup_course();
+        $this->getDataGenerator()->create_block('studyplan', ['parentcontextid' => \context_course::instance($course->id)->id]);
+        $instance = $this->getDataGenerator()->create_block('studyplan', [
+            'parentcontextid' => \context_system::instance()->id,
+            'pagetypepattern' => 'my-index',
+        ]);
+        $page = new \moodle_page();
+        $page->set_course(get_site());
+        $page->set_context(\context_system::instance());
+        $page->set_pagetype('my-index');
+        $block = block_instance('studyplan', $DB->get_record('block_instances', ['id' => $instance->id]), $page);
+        $this->setUser($student);
+
+        $html = $block->get_content()->text;
+
+        $this->assertStringContainsString("This shows your study plans for courses you're studying.", $html);
+        $this->assertStringNotContainsString(format_string($course->fullname), $html);
+        $this->assertFalse($block->instance_allow_config());
+    }
+
+    public function test_dashboard_escapes_course_and_activity_names_once(): void {
+        $this->resetAfterTest();
+        $gen = $this->getDataGenerator();
+        $student = $gen->create_user();
+        $course = $gen->create_course(['fullname' => 'Tax & VAT', 'enablecompletion' => 1]);
+        $gen->enrol_user($student->id, $course->id, 'student');
+        $gen->create_block('studyplan', ['parentcontextid' => \context_course::instance($course->id)->id]);
+        $gen->create_module('page', [
+            'course' => $course->id,
+            'name' => 'Sales & purchases',
+            'completion' => COMPLETION_TRACKING_MANUAL,
+        ]);
+        $this->setUser($student);
+
+        $noplan = $this->create_dashboard_block($student)->get_content()->text;
+        (new plan_service($course))->create_or_replan((int) $student->id, null, 300);
+        $withplan = $this->create_dashboard_block($student)->get_content()->text;
+
+        $this->assertStringContainsString('Tax &amp; VAT', $noplan);
+        $this->assertStringNotContainsString('&amp;amp;', $noplan);
+        $this->assertStringContainsString('Tax &amp; VAT', $withplan);
+        $this->assertStringContainsString('Next: Sales &amp; purchases', $withplan);
+        $this->assertStringNotContainsString('&amp;amp;', $withplan);
+    }
+
+    public function test_dashboard_create_plan_link_names_the_course_for_screen_readers(): void {
+        [$course, $student] = $this->setup_course();
+        $this->getDataGenerator()->create_block('studyplan', ['parentcontextid' => \context_course::instance($course->id)->id]);
+        $this->setUser($student);
+
+        $html = $this->create_dashboard_block($student)->get_content()->text;
+
+        $name = preg_quote(format_string($course->fullname), '~');
+        $link = 'Create my plan<span class="sr-only visually-hidden"> ' . $name . '</span></a>';
+        $this->assertMatchesRegularExpression('~' . $link . '~', $html);
     }
 }

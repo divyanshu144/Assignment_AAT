@@ -51,7 +51,6 @@ class dashboard_content implements \renderable, \templatable {
                 'name' => $row['coursename'],
                 'url' => $row['url'],
                 'hasplan' => $row['hasplan'],
-                'percent' => $row['percent'],
                 'percenttext' => $row['percenttext'],
                 'statustext' => $row['statustext'],
                 'statusclass' => $row['statusclass'],

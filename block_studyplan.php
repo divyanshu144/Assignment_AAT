@@ -62,7 +62,8 @@ class block_studyplan extends block_base {
      * @return bool
      */
     public function instance_allow_config(): bool {
-        return true;
+        // The suggested hours belong to a course; on the Dashboard they would do nothing.
+        return !$this->on_dashboard();
     }
 
     /**
@@ -82,7 +83,7 @@ class block_studyplan extends block_base {
         $this->content->text = '';
         $this->content->footer = '';
 
-        if ($this->page->context->contextlevel === CONTEXT_USER) {
+        if ($this->on_dashboard()) {
             return $this->dashboard_content();
         }
 
@@ -112,8 +113,19 @@ class block_studyplan extends block_base {
     }
 
     /**
+     * Whether the block sits on a Dashboard: a user's own (user context) or the admin's default Dashboard editor
+     * (a system-context page of type my-index).
+     *
+     * @return bool
+     */
+    private function on_dashboard(): bool {
+        return $this->page->context->contextlevel === CONTEXT_USER || $this->page->pagetype === 'my-index';
+    }
+
+    /**
      * The Dashboard content: the signed-in user's study plans across their courses, or a line explaining
-     * what the block shows when they have none.
+     * what the block shows when they have none. In the admin's default Dashboard editor there is no learner
+     * to show, so it only has that line.
      *
      * @return stdClass
      */
@@ -123,7 +135,10 @@ class block_studyplan extends block_base {
         if (!isloggedin() || isguestuser()) {
             return $this->content;
         }
-        $content = new \block_studyplan\output\dashboard_content(\block_studyplan\local\dashboard::rows((int) $USER->id));
+        $rows = $this->page->context->contextlevel === CONTEXT_USER
+            ? \block_studyplan\local\dashboard::rows((int) $USER->id)
+            : [];
+        $content = new \block_studyplan\output\dashboard_content($rows);
         $this->content->text = $this->page->get_renderer('block_studyplan')->render($content);
         return $this->content;
     }
