@@ -6,6 +6,14 @@ The learner enters their exam date (or "I haven't booked my exam yet") and how m
 
 Written for the ALFEE bookkeeping courses (long, self-paced courses that end in an exam), but it works on any course that uses activity completion.
 
+## Screenshots
+
+| The block on the course page | The learner's full plan |
+|---|---|
+| ![The My Study Plan block: a 71% progress ring, "10 tasks ahead, nice work", exam in 11 weeks, and the next activities to do](docs/screenshots/block.png) | ![The full plan page: On track, 4% complete, projected finish date, exam date, time left this week, and this week's activities with tick boxes](docs/screenshots/plan-page.jpg) |
+| **Tutor: class overview** | **Tutor: study times** |
+| ![Class overview table with each learner's plan, exam date, status, progress, last completed date and a message link](docs/screenshots/class-overview.png) | ![Study times page: set minutes for every activity of one type, or per activity](docs/screenshots/study-times.jpg) |
+
 ## Install
 
 Requires Moodle 4.5 or later. Developed and tested on Moodle 5.3.
