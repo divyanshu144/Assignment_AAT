@@ -33,7 +33,7 @@
     the tick script updates in place after an activity is ticked. The thisweek line is always rendered and hidden
     while it is empty, so ticking an item off can bring it back.
     * hasnewactivities, newactivities - Activities added to the course after the plan was made
-    * formhtml - The rendered settings form
+    * formhtml - The rendered settings form, which has no heading of its own: the template gives it an h2
     * canreplan, replanaction, actionurl, courseid, sesskey - The re-plan button's form
 
     Example context (json):
@@ -139,7 +139,8 @@
         <p class="text-muted">{{#str}} noactivities, block_studyplan {{/str}}</p>
     {{/hasactivities}}
 
-    <section class="mb-4">
+    <section class="mb-4" aria-labelledby="studyplan-settings-heading">
+        <h2 id="studyplan-settings-heading" class="h4">{{#str}} settingsheading, block_studyplan {{/str}}</h2>
         {{{formhtml}}}
         {{#canreplan}}
         <form method="post" action="{{actionurl}}" class="mt-3">

@@ -41,7 +41,10 @@ Feature: A tutor sets study times and sees how the class is doing
       | studyplan | Course       | C1        | course-view-*   | side-pre      |
     And I am on the "Course 1" course page logged in as teacher1
     When I click on "Set study times" "link" in the "My Study Plan" "block"
-    Then I should see "This replaces any study times already set for activities of this type."
+    Then the page title should contain "Study times: Course 1"
+    And I should see "Course 1" in the "h1" "css_element"
+    And I should see "Study times" in the "h2" "css_element"
+    And I should see "This replaces any study times already set for activities of this type."
     And the "placeholder" attribute of "Notes 1 (Page, default 20 min)" "field" should contain "20"
     When I set the following fields to these values:
       | Activity type            | Page (3) |
@@ -95,7 +98,10 @@ Feature: A tutor sets study times and sees how the class is doing
       | C1     | student1 | 5     |
     And I am on the "Course 1" course page logged in as teacher1
     When I click on "Class overview" "link" in the "My Study Plan" "block"
-    Then I should see "Yes" in the "Alice Learner" "table_row"
+    Then the page title should contain "Class overview: Course 1"
+    And I should see "Course 1" in the "h1" "css_element"
+    And I should see "Class overview" in the "h2" "css_element"
+    And I should see "Yes" in the "Alice Learner" "table_row"
     And I should see "On track" in the "Alice Learner" "table_row"
     And I should see "No plan yet" in the "Ben Learner" "table_row"
     When I follow "No plan yet"

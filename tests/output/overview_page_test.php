@@ -105,6 +105,40 @@ final class overview_page_test extends \advanced_testcase {
         $this->assertSame('Not booked', $noplan->examdate);
     }
 
+    public function test_export_status_is_worded_for_the_tutor_not_the_learner(): void {
+        $this->resetAfterTest();
+        $this->setTimezone('Europe/London', 'Europe/London');
+        $now = (new \DateTimeImmutable('2026-12-09 10:00', new \DateTimeZone('Europe/London')))->getTimestamp();
+        $this->mock_clock_with_frozen($now);
+        $gen = $this->getDataGenerator();
+        $this->course = $gen->create_course(['enablecompletion' => 1]);
+        foreach (range(1, 3) as $ignored) {
+            $gen->create_module('assign', ['course' => $this->course->id, 'completion' => COMPLETION_TRACKING_MANUAL]);
+        }
+        $service = new plan_service($this->course);
+        $cms = array_values(get_fast_modinfo($this->course)->get_cms());
+        // An hour a week and an hour per assignment, so the plan has one activity a week.
+        $ticked = ['One' => [1, 2], 'Two' => [2], 'Three' => [0, 1, 2]];
+        foreach ($ticked as $name => $indexes) {
+            $user = $gen->create_user(['firstname' => $name, 'lastname' => 'Learner', 'timezone' => 'Europe/London']);
+            $gen->enrol_user($user->id, $this->course->id, 'student');
+            $service->create_or_replan((int) $user->id, null, 60);
+            foreach ($indexes as $index) {
+                (new \completion_info($this->course))->update_state($cms[$index], COMPLETION_COMPLETE, $user->id);
+            }
+        }
+        $teacher = $gen->create_user();
+        $gen->enrol_user($teacher->id, $this->course->id, 'teacher');
+        $this->setUser($teacher);
+
+        $statuses = array_column($this->export('all')->rows, 'statustext', 'fullname');
+
+        // The learner is told "nice work" in their own views; the tutor just gets the facts.
+        $this->assertSame('2 tasks ahead', $statuses['One Learner']);
+        $this->assertSame('1 task ahead', $statuses['Two Learner']);
+        $this->assertSame('All done', $statuses['Three Learner']);
+    }
+
     public function test_export_filters_mark_the_current_one(): void {
         $this->setup_class();
 

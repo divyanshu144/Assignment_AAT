@@ -39,12 +39,12 @@ if (!is_enrolled($context, $USER, 'block/studyplan:plan', true)) {
 }
 
 $url = new moodle_url('/blocks/studyplan/plan.php', ['courseid' => $courseid]);
-$title = get_string('blocktitle', 'block_studyplan') . ': ' . format_string($course->shortname, true, ['context' => $context]);
+$coursename = format_string($course->fullname, true, ['context' => $context]);
 $PAGE->set_url($url);
 $PAGE->set_context($context);
 $PAGE->set_pagelayout('incourse');
-$PAGE->set_title($title);
-$PAGE->set_heading($title);
+$PAGE->set_title(get_string('blocktitle', 'block_studyplan') . ': ' . $coursename);
+$PAGE->set_heading($coursename);
 
 $service = new plan_service($course);
 $existing = (new plan_repository())->get($USER->id, $courseid);

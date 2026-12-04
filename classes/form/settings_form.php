@@ -50,8 +50,6 @@ class settings_form extends \moodleform {
         $mform->addElement('hidden', 'courseid', $this->_customdata['courseid']);
         $mform->setType('courseid', PARAM_INT);
 
-        $mform->addElement('header', 'settingsheading', get_string('settingsheading', 'block_studyplan'));
-
         $mform->addElement(
             'date_selector',
             'examdate',

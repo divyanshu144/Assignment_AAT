@@ -28,12 +28,15 @@ Feature: A learner makes a study plan and works through it
     Given I am on the "Course 1" course page logged in as student1
     Then I should see "Know exactly what to study each week until your exam." in the "My Study Plan" "block"
     When I click on "Create my plan" "link" in the "My Study Plan" "block"
-    And I set the following fields to these values:
+    Then I should see "Your plan settings" in the "h2" "css_element"
+    When I set the following fields to these values:
       | I haven't booked my exam yet | 1 |
       | Hours per week               | 5 |
     And I press "Create my plan"
     Then I should see "Your study plan"
     And I should see "Week by week"
+    And the page title should contain "My Study Plan: Course 1"
+    And I should see "Course 1" in the "h1" "css_element"
     When I am on "Course 1" course homepage
     Then I should see "On track" in the "My Study Plan" "block"
     And I should see "Up next" in the "My Study Plan" "block"

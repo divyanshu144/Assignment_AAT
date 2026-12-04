@@ -37,12 +37,12 @@ $context = context_course::instance($courseid);
 require_capability('block/studyplan:managetimes', $context);
 
 $url = new moodle_url('/blocks/studyplan/times.php', ['courseid' => $courseid]);
-$title = get_string('timespagetitle', 'block_studyplan') . ': ' . format_string($course->shortname, true, ['context' => $context]);
+$coursename = format_string($course->fullname, true, ['context' => $context]);
 $PAGE->set_url($url);
 $PAGE->set_context($context);
 $PAGE->set_pagelayout('incourse');
-$PAGE->set_title($title);
-$PAGE->set_heading($title);
+$PAGE->set_title(get_string('timespagetitle', 'block_studyplan') . ': ' . $coursename);
+$PAGE->set_heading($coursename);
 
 // Defaults only: the boxes show what applies when left blank, and saved times are filled in below.
 $activities = activity_source::trackable($course, false);

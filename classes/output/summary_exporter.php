@@ -36,15 +36,21 @@ class summary_exporter {
     /** @var \DateTimeZone The learner's timezone. */
     private \DateTimeZone $tz;
 
+    /** @var bool Whether the wording is for a tutor reading about a learner, not for the learner. */
+    private bool $fortutor;
+
     /**
      * Constructor.
      *
      * @param summary $summary The learner's summary.
      * @param \context $context The course context.
+     * @param bool $fortutor True for a tutor reading about the learner: the status is plain and neutral,
+     *                       without the encouragement the learner themselves is given.
      */
-    public function __construct(summary $summary, \context $context) {
+    public function __construct(summary $summary, \context $context, bool $fortutor = false) {
         $this->summary = $summary;
         $this->context = $context;
+        $this->fortutor = $fortutor;
         $this->tz = \core_date::get_user_timezone_object();
     }
 
@@ -82,6 +88,8 @@ class summary_exporter {
     /**
      * The status pill's wording.
      *
+     * The learner is encouraged ("nice work"); a tutor reading about them gets the plain facts.
+     *
      * @return string
      */
     public function status_text(): string {
@@ -93,11 +101,12 @@ class summary_exporter {
                     'time' => renderer::format_minutes($summary->behindminutes),
                 ]);
             case 'ahead':
-                return get_string($summary->aheadcount === 1 ? 'status_ahead_one' : 'status_ahead', 'block_studyplan', [
+                $prefix = $this->fortutor ? 'tutor_status_ahead' : 'status_ahead';
+                return get_string($summary->aheadcount === 1 ? $prefix . '_one' : $prefix, 'block_studyplan', [
                     'count' => $summary->aheadcount,
                 ]);
             case 'complete':
-                return get_string('status_complete', 'block_studyplan');
+                return get_string($this->fortutor ? 'tutor_status_complete' : 'status_complete', 'block_studyplan');
             case 'noplan':
                 return get_string('status_noplan', 'block_studyplan');
             default:

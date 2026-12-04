@@ -88,6 +88,38 @@ final class summary_exporter_test extends \advanced_testcase {
         $this->assertSame('1 task ahead, nice work', $exporter->status_text());
     }
 
+    public function test_tutor_wording_is_plain_where_the_learner_is_encouraged(): void {
+        [$course, $student, $first, $second, $service] = $this->setup_course();
+        $context = \context_course::instance($course->id);
+        $service->create_or_replan((int) $student->id, null, 60);
+        $info = new \completion_info($course);
+        $info->update_state(get_fast_modinfo($course, $student->id)->get_cm($second->cmid), COMPLETION_COMPLETE, $student->id);
+
+        $summary = $service->summary((int) $student->id);
+        $this->assertSame('ahead', $summary->status);
+        $this->assertSame('1 task ahead, nice work', (new summary_exporter($summary, $context))->status_text());
+        $this->assertSame('1 task ahead', (new summary_exporter($summary, $context, true))->status_text());
+
+        $info->update_state(get_fast_modinfo($course, $student->id)->get_cm($first->cmid), COMPLETION_COMPLETE, $student->id);
+        $summary = $service->summary((int) $student->id);
+        $this->assertSame('complete', $summary->status);
+        $this->assertSame('All done. Brilliant work!', (new summary_exporter($summary, $context))->status_text());
+        $this->assertSame('All done', (new summary_exporter($summary, $context, true))->status_text());
+    }
+
+    public function test_tutor_wording_matches_the_learners_for_behind_and_on_track(): void {
+        [$course, $student, , , $service] = $this->setup_course();
+        $context = \context_course::instance($course->id);
+        $service->create_or_replan((int) $student->id, null, 60);
+        $summary = $service->summary((int) $student->id);
+
+        $this->assertSame('On track', (new summary_exporter($summary, $context, true))->status_text());
+
+        $this->clock->bump(8 * DAYSECS);
+        $summary = $service->summary((int) $student->id);
+        $this->assertSame('1 task behind (1h)', (new summary_exporter($summary, $context, true))->status_text());
+    }
+
     public function test_finish_date_is_the_sunday_of_the_projected_week(): void {
         [$course, $student, , , $service] = $this->setup_course();
         $service->create_or_replan((int) $student->id, null, 60);

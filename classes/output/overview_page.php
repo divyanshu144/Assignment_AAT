@@ -76,7 +76,7 @@ class overview_page implements \renderable, \templatable {
         $data->hasmessaging = !empty($CFG->messaging);
         $data->rows = [];
         foreach ($this->rows as $row) {
-            $exporter = new summary_exporter($row['summary'], $context);
+            $exporter = new summary_exporter($row['summary'], $context, true);
             $data->rows[] = (object) [
                 'fullname' => $row['fullname'],
                 'profileurl' => $row['profileurl'],
