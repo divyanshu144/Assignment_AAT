@@ -75,6 +75,7 @@ class get_progress extends external_api {
             'remaining' => $summary->remaining,
             'thisweektext' => $exporter->this_week_text(),
             'readinesstext' => $exporter->readiness_text(),
+            'catchuptext' => $exporter->catch_up_text(),
             'weeks' => array_map(fn(array $week): array => [
                 'week' => $week['week'],
                 'progresstext' => $exporter->week_progress_text($week),
@@ -101,6 +102,10 @@ class get_progress extends external_api {
             'readinesstext' => new external_value(
                 PARAM_TEXT,
                 'The exam-readiness line, for example "You\'re on course to finish by ..."; empty when there is nothing to say'
+            ),
+            'catchuptext' => new external_value(
+                PARAM_TEXT,
+                'The catch-up help line, for example "To catch up, re-plan from today."; empty unless the learner is behind'
             ),
             'weeks' => new external_multiple_structure(
                 new external_single_structure([

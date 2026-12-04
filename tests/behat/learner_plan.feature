@@ -131,3 +131,55 @@ Feature: A learner makes a study plan and works through it
     Then I should see "3 of 4 done" in the "[data-region='studyplan-weekprogress']" "css_element"
     And I should see "About 20m still to do this week" in the "[data-region='studyplan-thisweek']" "css_element"
     And I should see "At 5h a week you'll finish around" in the "[data-region='studyplan-readiness']" "css_element"
+
+  Scenario: A learner who is behind sees catch-up help and re-plans from the block
+    Given the following "block_studyplan > plans" exist:
+      | course | user     | hours | weeksago |
+      | C1     | student1 | 5     | 2        |
+    When I am on the "Course 1" course page logged in as student1
+    Then I should see "4 tasks behind" in the "My Study Plan" "block"
+    And I should see "To catch up, re-plan from today." in the "My Study Plan" "block"
+    When I click on "Re-plan from today" "button" in the "My Study Plan" "block"
+    Then I should see "Your plan has been rebuilt from today."
+    When I am on "Course 1" course homepage
+    Then I should see "On track" in the "My Study Plan" "block"
+    And I should not see "To catch up" in the "My Study Plan" "block"
+
+  Scenario: A learner who is behind can re-plan from the plan page and the catch-up line goes
+    Given the following "block_studyplan > plans" exist:
+      | course | user     | hours | weeksago |
+      | C1     | student1 | 5     | 2        |
+    And I am on the "Course 1" course page logged in as student1
+    When I click on "Open my full plan" "link" in the "My Study Plan" "block"
+    Then I should see "To catch up, re-plan from today."
+    When I press "Re-plan from today"
+    Then I should see "On track"
+    And I should not see "To catch up"
+
+  Scenario: A learner who is on track sees no catch-up help
+    Given the following "block_studyplan > plans" exist:
+      | course | user     | hours |
+      | C1     | student1 | 5     |
+    When I am on the "Course 1" course page logged in as student1
+    Then I should see "On track" in the "My Study Plan" "block"
+    And I should not see "To catch up" in the "My Study Plan" "block"
+
+  @javascript
+  Scenario: The catch-up help goes away in place once the learner has caught up
+    Given the following "block_studyplan > plans" exist:
+      | course | user     | hours | weeksago |
+      | C1     | student1 | 5     | 2        |
+    And I am on the "Course 1" course page logged in as student1
+    And "Re-plan from today" "button" should be visible
+    And I click on "Open my full plan" "link" in the "My Study Plan" "block"
+    And I should see "To catch up, re-plan from today." in the "[data-region='studyplan-catchuptext']" "css_element"
+    When I click on "Mark Notes 1 as done" "checkbox"
+    And I click on "Mark Notes 2 as done" "checkbox"
+    And I click on "Mark Notes 3 as done" "checkbox"
+    Then I should see "1 task behind" in the "[data-region='studyplan-status']" "css_element"
+    And I should see "To catch up, re-plan from today." in the "[data-region='studyplan-catchuptext']" "css_element"
+    When I click on "Mark Notes 4 as done" "checkbox"
+    Then I should see "All done" in the "[data-region='studyplan-status']" "css_element"
+    And "[data-region='studyplan-catchup']" "css_element" should not be visible
+    When I click on "Mark Notes 4 as done" "checkbox"
+    Then I should see "To catch up, re-plan from today." in the "[data-region='studyplan-catchuptext']" "css_element"

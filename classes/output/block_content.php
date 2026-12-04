@@ -92,7 +92,7 @@ class block_content implements \renderable, \templatable {
     }
 
     /**
-     * Add the learner's ring, status, exam line, load and up-next list.
+     * Add the learner's ring, status, catch-up help, exam line, load and up-next list.
      *
      * @param \stdClass $data The template data.
      */
@@ -108,6 +108,10 @@ class block_content implements \renderable, \templatable {
         $data->statusclass = $exporter->status_class();
         $data->examline = $this->exam_line($exporter);
         $data->thisweekload = $exporter->this_week_text();
+        $data->catchuptext = $exporter->catch_up_text();
+        $data->replanaction = 'replan';
+        $data->actionurl = (new \moodle_url('/blocks/studyplan/plan.php'))->out(false);
+        $data->sesskey = sesskey();
         $data->upnext = $exporter->items(array_slice($summary->upnext, 0, 3), 'studyplan-tick-block-');
         $data->hasupnext = !empty($data->upnext);
     }

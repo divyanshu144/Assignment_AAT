@@ -24,9 +24,9 @@
 
     The ring is decorative (aria-hidden); the same figure is given to screen readers as text.
 
-    The data-region attributes on the ring, percent, percenttext, status and thisweek line are what the tick
-    script updates in place after an activity is ticked. The thisweek line is always rendered and hidden while
-    it is empty.
+    The data-region attributes on the ring, percent, percenttext, status, thisweek line and catch-up help are
+    what the tick script updates in place after an activity is ticked. The thisweek line and the catch-up help
+    (with its re-plan button) are always rendered and hidden while they are empty.
 
     Context variables required for this template:
     * courseid - Course id, which the tick script uses to refresh the progress figures
@@ -36,6 +36,8 @@
     * percent, percenttext - Progress and its text equivalent
     * statustext, statusclass - The status pill's wording and badge colour classes
     * examline, thisweekload - Summary lines (may be empty)
+    * catchuptext - The catch-up help line, empty unless the learner is behind
+    * replanaction, actionurl, sesskey - The re-plan button's form (it posts to the full-plan page's own action)
     * hasupnext, upnext - The next things to do, as activity_item rows
     * plans, behind, canviewreports, overviewurl, canmanagetimes, timesurl - The teacher view
 
@@ -54,6 +56,10 @@
         "statusclass": "bg-warning text-dark",
         "examline": "Exam in 11 weeks",
         "thisweekload": "About 3h 10m still to do this week",
+        "catchuptext": "To catch up, re-plan from today.",
+        "replanaction": "replan",
+        "actionurl": "https://example.com/blocks/studyplan/plan.php",
+        "sesskey": "abc123",
         "hasupnext": true,
         "upnext": [
             {
@@ -98,6 +104,15 @@
                 {{#examline}}<div class="small">{{examline}}</div>{{/examline}}
                 <div class="small text-muted" data-region="studyplan-thisweek"{{^thisweekload}} hidden{{/thisweekload}}>{{thisweekload}}</div>
             </div>
+        </div>
+        <div class="mb-3" data-region="studyplan-catchup"{{^catchuptext}} hidden{{/catchuptext}}>
+            <p class="small mb-2" data-region="studyplan-catchuptext">{{catchuptext}}</p>
+            <form method="post" action="{{actionurl}}">
+                <input type="hidden" name="courseid" value="{{courseid}}">
+                <input type="hidden" name="action" value="{{replanaction}}">
+                <input type="hidden" name="sesskey" value="{{sesskey}}">
+                <button type="submit" class="btn btn-secondary btn-sm">{{#str}} replan, block_studyplan {{/str}}</button>
+            </form>
         </div>
         {{#complete}}
             <p>{{#str}} allcomplete, block_studyplan {{/str}}</p>

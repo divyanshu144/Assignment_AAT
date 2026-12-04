@@ -143,4 +143,74 @@ final class summary_exporter_test extends \advanced_testcase {
         $this->assertTrue($rows[0]->manual);
         $this->assertFalse($rows[0]->overdue);
     }
+
+    public function test_catch_up_text_with_exam(): void {
+        [$course, $student, , , $service] = $this->setup_course();
+        // Six one-hour assignments, and an exam in the coming week: all six hours are needed in one week.
+        $gen = $this->getDataGenerator();
+        for ($i = 0; $i < 4; $i++) {
+            $gen->create_module('assign', ['course' => $course->id, 'completion' => COMPLETION_TRACKING_MANUAL]);
+        }
+        $examdate = (new \DateTimeImmutable('2026-12-18', new \DateTimeZone('Europe/London')))->getTimestamp();
+        $service->create_or_replan((int) $student->id, $examdate, 60);
+        $this->clock->bump(8 * DAYSECS);
+
+        $summary = $service->summary((int) $student->id);
+        $exporter = new summary_exporter($summary, \context_course::instance($course->id));
+
+        $this->assertSame('behind', $summary->status);
+        $this->assertSame(360, $summary->requiredminutes);
+        $this->assertSame(
+            'To catch up, re-plan from today, or study about 6h a week until your exam.',
+            $exporter->catch_up_text()
+        );
+    }
+
+    public function test_catch_up_text_without_exam(): void {
+        [$course, $student, , , $service] = $this->setup_course();
+        $service->create_or_replan((int) $student->id, null, 60);
+        $this->clock->bump(8 * DAYSECS);
+
+        $summary = $service->summary((int) $student->id);
+        $exporter = new summary_exporter($summary, \context_course::instance($course->id));
+
+        $this->assertSame('behind', $summary->status);
+        $this->assertSame('To catch up, re-plan from today.', $exporter->catch_up_text());
+    }
+
+    public function test_catch_up_text_without_a_weekly_figure_only_suggests_a_re_plan(): void {
+        [$course, $student, , , $service] = $this->setup_course();
+        // Behind the plan, but with an exam far enough off that the finish is still before it.
+        $examdate = (new \DateTimeImmutable('2027-06-01', new \DateTimeZone('Europe/London')))->getTimestamp();
+        $service->create_or_replan((int) $student->id, $examdate, 60);
+        $this->clock->bump(8 * DAYSECS);
+
+        $summary = $service->summary((int) $student->id);
+        $exporter = new summary_exporter($summary, \context_course::instance($course->id));
+
+        $this->assertSame('behind', $summary->status);
+        $this->assertNull($summary->requiredminutes);
+        $this->assertSame('To catch up, re-plan from today.', $exporter->catch_up_text());
+    }
+
+    public function test_catch_up_text_empty_when_not_behind(): void {
+        [$course, $student, , $second, $service] = $this->setup_course();
+        $context = \context_course::instance($course->id);
+
+        // No plan.
+        $this->assertSame('', (new summary_exporter($service->summary((int) $student->id), $context))->catch_up_text());
+
+        // On track.
+        $service->create_or_replan((int) $student->id, null, 60);
+        $summary = $service->summary((int) $student->id);
+        $this->assertSame('ontrack', $summary->status);
+        $this->assertSame('', (new summary_exporter($summary, $context))->catch_up_text());
+
+        // Ahead.
+        $cm = get_fast_modinfo($course, $student->id)->get_cm($second->cmid);
+        (new \completion_info($course))->update_state($cm, COMPLETION_COMPLETE, $student->id);
+        $summary = $service->summary((int) $student->id);
+        $this->assertSame('ahead', $summary->status);
+        $this->assertSame('', (new summary_exporter($summary, $context))->catch_up_text());
+    }
 }

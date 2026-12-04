@@ -190,6 +190,29 @@ final class get_progress_test extends \advanced_testcase {
         $this->assertSame('', $this->call((int) $course->id)['readinesstext']);
     }
 
+    public function test_returns_catch_up_text_only_when_behind(): void {
+        [$course, $learner] = $this->setup_course();
+        $this->setUser($learner);
+
+        $this->assertSame('', $this->call((int) $course->id)['catchuptext']);
+
+        $this->clock->bump(8 * DAYSECS);
+        $this->assertSame('To catch up, re-plan from today.', $this->call((int) $course->id)['catchuptext']);
+
+        // Ticking everything off brings the learner back on track: the line goes.
+        $this->complete_activities($course, $learner, 4);
+        $this->assertSame('', $this->call((int) $course->id)['catchuptext']);
+    }
+
+    public function test_catch_up_text_is_empty_without_a_plan(): void {
+        [$course] = $this->setup_course();
+        $other = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($other->id, $course->id, 'student');
+        $this->setUser($other);
+
+        $this->assertSame('', $this->call((int) $course->id)['catchuptext']);
+    }
+
     public function test_a_learner_without_a_plan_still_gets_figures(): void {
         [$course] = $this->setup_course();
         $other = $this->getDataGenerator()->create_user();

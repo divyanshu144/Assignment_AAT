@@ -122,6 +122,26 @@ class summary_exporter {
     }
 
     /**
+     * The encouraging catch-up line, or an empty string unless the learner is behind.
+     *
+     * With an exam booked and a weekly figure that would get them there, it gives that figure as an
+     * alternative to re-planning. Otherwise it only suggests re-planning from today.
+     * Shared by the block, the full-plan page and the progress web service.
+     *
+     * @return string
+     */
+    public function catch_up_text(): string {
+        $summary = $this->summary;
+        if ($summary->status !== 'behind') {
+            return '';
+        }
+        if ($summary->examdate !== null && $summary->requiredminutes !== null && $summary->requiredminutes > 0) {
+            return get_string('catchup_hours', 'block_studyplan', renderer::format_minutes($summary->requiredminutes));
+        }
+        return get_string('catchup_replan', 'block_studyplan');
+    }
+
+    /**
      * How many of a planned week's activities are done, e.g. "1 of 2 done".
      *
      * @param array $week An entry from summary::$weeks.

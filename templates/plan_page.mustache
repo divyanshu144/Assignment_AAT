@@ -26,12 +26,13 @@
     * percent, percenttext - Progress and its text equivalent
     * statustext, statusclass - The status pill's wording and badge colour classes
     * examline, readiness, thisweekload, minutesperweek - Summary lines (may be empty)
+    * catchuptext - The catch-up help line, empty unless the learner is behind (the re-plan button is in the settings section)
     * hascatchup, catchup - Items from earlier weeks that are not done
     * weeks - Each week: week, label, range, planned, progress, open, current, items
 
-    The data-region attributes on the status, percenttext, bar, thisweek and each week's weekprogress are what
-    the tick script updates in place after an activity is ticked. The thisweek line is always rendered and hidden
-    while it is empty, so ticking an item off can bring it back.
+    The data-region attributes on the status, percenttext, bar, thisweek, catch-up help and each week's weekprogress
+    are what the tick script updates in place after an activity is ticked. The thisweek and catch-up lines are
+    always rendered and hidden while they are empty, so ticking an item off can bring them back.
     * hasnewactivities, newactivities - Activities added to the course after the plan was made
     * formhtml - The rendered settings form, which has no heading of its own: the template gives it an h2
     * canreplan, replanaction, actionurl, courseid, sesskey - The re-plan button's form
@@ -47,6 +48,7 @@
         "examline": "Your exam is on Monday, 1 March 2027",
         "readiness": "You're on course to finish by Sunday, 14 February 2027, 2 weeks before your exam.",
         "thisweekload": "About 50m still to do this week",
+        "catchuptext": "To catch up, re-plan from today.",
         "minutesperweek": "5h",
         "hascatchup": true,
         "catchup": [
@@ -99,6 +101,9 @@
         <p class="mb-1" data-region="studyplan-readiness"{{^readiness}} hidden{{/readiness}}>{{readiness}}</p>
         {{#examline}}<p class="mb-1">{{examline}}</p>{{/examline}}
         <p class="mb-1" data-region="studyplan-thisweek"{{^thisweekload}} hidden{{/thisweekload}}>{{thisweekload}}</p>
+        <div data-region="studyplan-catchup"{{^catchuptext}} hidden{{/catchuptext}}>
+            <p class="mb-1" data-region="studyplan-catchuptext">{{catchuptext}}</p>
+        </div>
     </section>
 
     {{#hascatchup}}

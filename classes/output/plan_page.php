@@ -70,6 +70,7 @@ class plan_page implements \renderable, \templatable {
             ? ''
             : get_string('examon', 'block_studyplan', $exporter->date($summary->examdate));
         $data->readiness = $exporter->readiness_text();
+        $data->catchuptext = $exporter->catch_up_text();
         $data->thisweekload = $exporter->this_week_text();
         $data->minutesperweek = renderer::format_minutes($summary->minutesperweek);
 

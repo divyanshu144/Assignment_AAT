@@ -37,6 +37,8 @@ const SELECTORS = {
     STATUS: '[data-region="studyplan-status"]',
     THIS_WEEK: '[data-region="studyplan-thisweek"]',
     READINESS: '[data-region="studyplan-readiness"]',
+    CATCH_UP: '[data-region="studyplan-catchup"]',
+    CATCH_UP_TEXT: '[data-region="studyplan-catchuptext"]',
     WEEK_PROGRESS: '[data-region="studyplan-weekprogress"]',
 };
 
@@ -129,8 +131,8 @@ const fetchProgress = async(box) => {
 };
 
 /**
- * Update the ring, percentage, progress bar, status pill, "still to do this week" and exam readiness lines
- * and each week's "N of M done" in place, wherever they are on the page.
+ * Update the ring, percentage, progress bar, status pill, "still to do this week", exam readiness and catch-up
+ * help and each week's "N of M done" in place, wherever they are on the page.
  * The ticked checkbox itself is never touched, so focus stays where it is.
  *
  * @param {Object} progress What block_studyplan_get_progress returned.
@@ -163,6 +165,13 @@ const showProgress = (progress) => {
     document.querySelectorAll(SELECTORS.READINESS).forEach((el) => {
         el.textContent = progress.readinesstext;
         el.hidden = progress.readinesstext === '';
+    });
+    document.querySelectorAll(SELECTORS.CATCH_UP).forEach((region) => {
+        // The wording and its re-plan button (in the block) are shown only while the learner is behind.
+        region.querySelectorAll(SELECTORS.CATCH_UP_TEXT).forEach((el) => {
+            el.textContent = progress.catchuptext;
+        });
+        region.hidden = progress.catchuptext === '';
     });
     progress.weeks.forEach((week) => {
         document.querySelectorAll(SELECTORS.WEEK_PROGRESS).forEach((el) => {

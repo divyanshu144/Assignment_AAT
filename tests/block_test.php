@@ -145,6 +145,29 @@ final class block_test extends \advanced_testcase {
         $this->assertStringContainsString('Overdue', $html);
     }
 
+    public function test_content_shows_catch_up_help_and_replan_button_only_when_behind(): void {
+        [$course, $student] = $this->setup_course();
+        (new plan_service($course))->create_or_replan((int) $student->id, null, 300);
+        $this->setUser($student);
+
+        // On track: the region is there for the tick script but hidden, with no wording yet.
+        $html = $this->content($course);
+        $this->assertMatchesRegularExpression('/data-region="studyplan-catchup"\s+hidden/', $html);
+        $this->assertStringNotContainsString('To catch up', $html);
+
+        $this->clock->bump(8 * DAYSECS);
+        $html = $this->content($course);
+
+        $this->assertDoesNotMatchRegularExpression('/data-region="studyplan-catchup"\s+hidden/', $html);
+        $this->assertStringContainsString('To catch up, re-plan from today.', $html);
+        $this->assertStringContainsString('Re-plan from today', $html);
+        // The button posts to the plan page's own re-plan action, with a session key.
+        $this->assertMatchesRegularExpression('~<form[^>]*method="post"[^>]*action="[^"]*/blocks/studyplan/plan\.php"~', $html);
+        $this->assertStringContainsString('name="action" value="replan"', $html);
+        $this->assertStringContainsString('name="sesskey" value="' . sesskey() . '"', $html);
+        $this->assertStringContainsString('name="courseid" value="' . $course->id . '"', $html);
+    }
+
     public function test_content_for_learner_with_nothing_to_plan(): void {
         $this->resetAfterTest();
         $gen = $this->getDataGenerator();

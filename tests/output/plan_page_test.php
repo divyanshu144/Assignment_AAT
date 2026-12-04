@@ -113,6 +113,15 @@ final class plan_page_test extends \advanced_testcase {
         $this->assertStringContainsString('you\'d finish after your exam', $data->readiness);
     }
 
+    public function test_catch_up_text_is_only_for_a_learner_who_is_behind(): void {
+        [$course, $student, $service] = $this->setup_course();
+        $service->create_or_replan($student->id, null, 300);
+        $this->assertSame('', $this->export($course, $student, $service)->catchuptext);
+
+        \core\di::get(\core\clock::class)->bump(8 * DAYSECS);
+        $this->assertSame('To catch up, re-plan from today.', $this->export($course, $student, $service)->catchuptext);
+    }
+
     public function test_readiness_when_no_exam_booked(): void {
         [$course, $student, $service] = $this->setup_course();
         $service->create_or_replan($student->id, null, 300);
