@@ -32,10 +32,10 @@ let initialised = false;
 let reopened = [];
 
 /**
- * Open every week, remembering the ones that were closed.
+ * Open every week, remembering the ones that were closed. The list is not reset here, so a second
+ * beforeprint without an afterprint in between still closes them again afterwards.
  */
 const openAllWeeks = () => {
-    reopened = [];
     document.querySelectorAll(SELECTORS.WEEK).forEach((week) => {
         if (!week.open) {
             week.open = true;
@@ -55,9 +55,13 @@ const restoreWeeks = () => {
 };
 
 /**
- * Make the Print button work. Printing by any route (Ctrl+P, the browser menu) shows every week too.
+ * Show and wire up the Print button. Printing by any route (Ctrl+P, the browser menu) shows every week too.
  */
 export const init = () => {
+    // The button is hidden in the markup because it does nothing without this script.
+    document.querySelectorAll(SELECTORS.PRINT).forEach((button) => {
+        button.hidden = false;
+    });
     if (initialised) {
         return;
     }

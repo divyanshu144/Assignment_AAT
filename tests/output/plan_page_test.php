@@ -165,6 +165,37 @@ final class plan_page_test extends \advanced_testcase {
         $this->assertStringContainsString('block-studyplan-settings', $html);
     }
 
+    public function test_print_header_does_not_escape_the_course_name_twice(): void {
+        global $PAGE;
+        [$course, $student, $service] = $this->setup_course();
+        $course->fullname = 'Bookkeeping & Accounts';
+        $service->create_or_replan($student->id, null, 300);
+        $this->setUser($student);
+        $PAGE->set_url('/blocks/studyplan/plan.php');
+
+        $page = new plan_page($course, $service->summary($student->id), '<form id="settings"></form>');
+        $html = $PAGE->get_renderer('block_studyplan')->render($page);
+
+        $this->assertStringContainsString('<p class="mb-1">Bookkeeping &amp; Accounts</p>', $html);
+        $this->assertStringNotContainsString('&amp;amp;', $html);
+    }
+
+    public function test_done_manual_item_has_a_printed_done_marker(): void {
+        global $PAGE;
+        [$course, $student, $service] = $this->setup_course();
+        $service->create_or_replan($student->id, null, 300);
+        $cm = get_fast_modinfo($course, $student->id)->get_cms();
+        (new \completion_info($course))->update_state(reset($cm), COMPLETION_COMPLETE, $student->id);
+        $this->setUser($student);
+        $PAGE->set_url('/blocks/studyplan/plan.php');
+
+        $page = new plan_page($course, $service->summary($student->id), '<form id="settings"></form>');
+        $html = $PAGE->get_renderer('block_studyplan')->render($page);
+
+        $this->assertSame(1, preg_match_all('/<li class="[^"]*\\bblock-studyplan-done\\b[^"]*"/', $html));
+        $this->assertSame(3, substr_count($html, '<span class="block-studyplan-printdone">Done</span>'));
+    }
+
     public function test_page_without_a_plan_has_no_print_button(): void {
         global $PAGE;
         [$course, $student, $service] = $this->setup_course();

@@ -40,7 +40,9 @@
 
     Anything that makes no sense on paper (the Print button, the settings form) is inside an element with the
     block-studyplan-noprint or block-studyplan-settings class, which styles.css hides when printing. The print
-    script (amd/src/print.js) binds the Print button and opens every week for the printout.
+    script (amd/src/print.js) shows and binds the Print button (it is hidden until the script runs, since it
+    needs JavaScript) and opens every week for the printout. The course name is formatted HTML, so it is
+    printed unescaped.
 
     Example context (json):
     {
@@ -101,7 +103,7 @@
     <div class="d-none d-print-block block-studyplan-printheader mb-3" data-region="studyplan-printheader">
         {{#printheader}}
         <p class="h3 mb-1">{{learner}}</p>
-        <p class="mb-1">{{course}}</p>
+        <p class="mb-1">{{{course}}}</p>
         <p class="mb-1">{{#str}} examdate, block_studyplan {{/str}}: {{exam}} &middot; {{#str}} hoursperweek, block_studyplan {{/str}}: {{hours}}</p>
         <p class="mb-0 text-muted">{{printedon}}</p>
         {{/printheader}}
@@ -122,7 +124,7 @@
             <p class="mb-1" data-region="studyplan-catchuptext">{{catchuptext}}</p>
         </div>
         <div class="mt-3 block-studyplan-noprint">
-            <button type="button" class="btn btn-secondary" data-action="studyplan-print">{{#str}} printplan, block_studyplan {{/str}}</button>
+            <button type="button" class="btn btn-secondary" data-action="studyplan-print" hidden>{{#str}} printplan, block_studyplan {{/str}}</button>
         </div>
     </section>
 

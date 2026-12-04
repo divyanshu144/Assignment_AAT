@@ -61,8 +61,22 @@
         display: none;
     }
 
-    /* Every week is printed open, even if the browser has not opened its details element. */
-    .block-studyplan-plan details:not([open]) > *:not(summary) {
+    /* An open drawer leaves a margin on the page; paper has no drawers. */
+    body.drawer-open-left.jsenabled #page.drawers,
+    body.drawer-open-right.jsenabled #page.drawers {
+        margin-left: 0;
+        margin-right: 0;
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    /*
+     * Every week is printed open: print.js opens the details elements, and this shows the content of any still
+     * closed in browsers that support ::details-content (this stylelint version does not know it yet).
+     */
+    /* stylelint-disable-next-line selector-pseudo-element-no-unknown */
+    .block-studyplan-plan details.block-studyplan-week::details-content {
+        content-visibility: visible;
         display: block;
     }
 

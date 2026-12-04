@@ -195,3 +195,13 @@ Feature: A learner makes a study plan and works through it
     Then "Print my plan" "button" should exist
     And I should see "Not booked"
     And I should see "Printed on"
+
+  @javascript
+  Scenario: The print button appears once the page's script has loaded
+    Given the following "block_studyplan > plans" exist:
+      | course | user     | hours |
+      | C1     | student1 | 5     |
+    When I am on the "Course 1" course page logged in as student1
+    And I click on "Open my full plan" "link" in the "My Study Plan" "block"
+    Then "Print my plan" "button" should be visible
+    And I should not see "Printed on"
