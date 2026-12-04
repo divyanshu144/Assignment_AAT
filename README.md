@@ -4,13 +4,6 @@ A Moodle block that gives every learner a personal, week-by-week study plan for 
 
 The learner enters their exam date (or "I haven't booked my exam yet") and how many hours a week they can study. The block then lays out the real activities in the course, in course order, week by week from today, and tracks the learner against that plan: on track, behind or ahead. Ticking an item is Moodle's own manual completion, so nothing is duplicated and nothing gets out of step with the course page. Tutors get a page to say how long each activity takes, a suggested number of hours per week, and a class overview showing who is behind or has not made a plan.
 
-![The learner's Study Plan block on the course page](docs/screenshots/learner-block.png)
-![The full plan, week by week](docs/screenshots/learner-plan.png)
-![The tutor's study times page](docs/screenshots/tutor-times.png)
-![The tutor's class overview](docs/screenshots/tutor-overview.png)
-
-> The screenshots above are placeholders and still need to be added to `docs/screenshots/`.
-
 Written for the ALFEE bookkeeping courses (long, self-paced courses that end in an exam), but it works on any course that uses activity completion.
 
 ## Install
@@ -45,22 +38,20 @@ This is only the starting number in the learner's setup form. They can change it
 
 1. In the block, click **Set study times**.
 2. **Set by type** (top of the page): pick an activity type, for example "Page (14)", type the minutes and click **Apply to all**. This replaces any times already set for that type, and the page tells you so before you click.
-3. **Set by activity** (below): every activity is listed under its section, with the default time shown faintly in the box.
+3. **Set by activity** (below): every activity is listed under its section, with the default time shown in its label and faintly in the box.
    - Leave a box **blank** to use the default.
    - Type **0** to leave that activity out of learners' plans (handy for optional extras).
    - Click **Save changes**.
 
-Learners see your new times the next time they re-plan. Plans they already have are not rewritten behind their back.
+Changed times update learners' progress percentage straight away, and an activity set to 0 drops out of their plans at once. The week-by-week schedule itself only changes when a learner re-plans.
 
 Default times, if you set nothing: SCORM package 45 minutes, quiz 20 (or the quiz's own time limit, if it has one), file 30, page 20, book 20, link 10, assignment 60, lesson 30, H5P 30, anything else 15. Labels are never included.
-
-![Study times page](docs/screenshots/tutor-times.png)
 
 ### 4. Make sure the right activities appear
 
 Only activities with **completion tracking** switched on appear in a plan, and activities hidden from a learner stay out of that learner's plan. To include something like course notes (a page or a file), open its settings and under **Activity completion** choose **Students must manually mark the activity as done**. Learners then get a tick box for it.
 
-Activities that complete automatically (for example a quiz marked "pass to complete") are listed too. They show "Completes automatically when you pass" instead of a tick box.
+Activities that complete automatically (for example a quiz marked "pass to complete") are listed too. They show "Completes automatically" instead of a tick box.
 
 ### 5. Check on the class
 
@@ -69,8 +60,6 @@ Click **Class overview** in the block. For each learner you can see whether they
 Use the buttons at the top to show **All**, **Behind** or **No plan yet**. Learners who are furthest behind are listed first. If your course uses separate groups, you only see learners in your own groups, and a group picker appears at the top of the page.
 
 The page is read-only: nothing is changed from here.
-
-![Class overview](docs/screenshots/tutor-overview.png)
 
 ### 6. Change the wording
 
@@ -163,7 +152,7 @@ Permissions: `block/studyplan:plan` (students), `block/studyplan:managetimes` (e
 - **Class size.** The class overview and the teacher's block each work out one summary per learner on every page view. That is fine for ordinary class sizes. For very large courses a single bulk query (or stored results) would be better.
 - **Hidden activities** are not listed on the study times page, so a tutor cannot set a time for an activity until it is visible. Hidden activities are also kept out of every learner's plan.
 - **Locked activities.** Only activities the learner can currently open are included. Courses that unlock chapters in sequence will see activities join the plan (under "New in this course") once they unlock.
-- **Study times and plans.** A tutor's change to study times reaches a learner only when that learner re-plans.
+- **Study times and plans.** A tutor's change to study times updates a learner's progress straight away, but moves activities between weeks only when that learner re-plans.
 - **Demo script.** See the limits in the Demo course section above.
 - Developed and tested on Moodle 5.3. The plugin declares Moodle 4.5 as the minimum, but a full test pass on 4.5 has not been done.
 

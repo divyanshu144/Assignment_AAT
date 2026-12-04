@@ -65,12 +65,13 @@ $form = new settings_form($url, [
     'courseid' => $courseid,
     'defaulthours' => $defaulthours,
     'haveplan' => (bool) $existing,
+    'examdate' => $existing->examdate ?? null,
 ]);
 if ($existing) {
     $form->set_data([
         'examdate' => $existing->examdate ?? 0,
         'nodate' => $existing->examdate === null ? 1 : 0,
-        'hours' => $defaulthours,
+        'hours' => format_float($defaulthours, -1),
     ]);
 }
 

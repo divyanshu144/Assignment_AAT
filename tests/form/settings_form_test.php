@@ -105,4 +105,51 @@ final class settings_form_test extends \advanced_testcase {
         $this->assertStringContainsString('You can change these at any time.', $html);
         $this->assertStringContainsString('value="6.5"', $html);
     }
+
+    public function test_cleaned_float_and_missing_hours_are_validated(): void {
+        $form = $this->make_form();
+
+        // Submitted text is turned into a float (or false when it is not a number) before validation runs.
+        $this->assertSame([], $form->validation(['nodate' => 1, 'hours' => 6.5], []));
+        $this->assertArrayHasKey('hours', $form->validation(['nodate' => 1, 'hours' => false], []));
+        $this->assertArrayHasKey('hours', $form->validation(['nodate' => 1, 'hours' => null], []));
+        $this->assertArrayHasKey('hours', $form->validation(['nodate' => 1], []));
+    }
+
+    public function test_exam_year_choices_start_this_year(): void {
+        $this->make_form();
+        $form = new settings_form('/blocks/studyplan/plan.php', ['courseid' => 2, 'defaulthours' => 5.0]);
+
+        $html = $form->render();
+
+        $this->assertStringContainsString('<option value="2026"', $html);
+        $this->assertStringNotContainsString('<option value="2025"', $html);
+        $this->assertStringContainsString('<option value="2029"', $html);
+    }
+
+    public function test_exam_year_choices_include_a_saved_exam_year_in_the_past(): void {
+        $this->make_form();
+        $form = new settings_form('/blocks/studyplan/plan.php', [
+            'courseid' => 2,
+            'defaulthours' => 5.0,
+            'examdate' => $this->midnight('2025-06-15'),
+        ]);
+        $form->set_data(['examdate' => $this->midnight('2025-06-15'), 'nodate' => 0, 'hours' => 5]);
+
+        $html = $form->render();
+
+        $this->assertMatchesRegularExpression('/<option value="2025"[^>]*selected/', $html);
+        $this->assertStringContainsString('<option value="2026"', $html);
+    }
+
+    public function test_exam_year_choices_cover_a_saved_exam_year_far_ahead(): void {
+        $this->make_form();
+        $form = new settings_form('/blocks/studyplan/plan.php', [
+            'courseid' => 2,
+            'defaulthours' => 5.0,
+            'examdate' => $this->midnight('2031-06-15'),
+        ]);
+
+        $this->assertStringContainsString('<option value="2031"', $form->render());
+    }
 }

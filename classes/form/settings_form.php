@@ -23,8 +23,9 @@ require_once($CFG->libdir . '/formslib.php');
 /**
  * The form where a learner sets their exam date and weekly study time.
  *
- * Custom data: courseid (int), defaulthours (float, the hours shown when there is nothing saved yet)
- * and haveplan (bool, whether the learner already has a plan, which changes the button label).
+ * Custom data: courseid (int), defaulthours (float, the hours shown when there is nothing saved yet),
+ * haveplan (bool, whether the learner already has a plan, which changes the button label) and optionally
+ * examdate (int, the exam date already saved, so the date picker can still show it when it is in a past year).
  *
  * @package    block_studyplan
  * @copyright  2026 Divyanshu Charak
@@ -42,7 +43,9 @@ class settings_form extends \moodleform {
      */
     protected function definition(): void {
         $mform = $this->_form;
-        $year = (int) date('Y', \core\di::get(\core\clock::class)->time());
+        $now = \core\di::get(\core\clock::class)->time();
+        $year = (int) userdate($now, '%Y');
+        $savedyear = empty($this->_customdata['examdate']) ? $year : (int) userdate($this->_customdata['examdate'], '%Y');
 
         $mform->addElement('hidden', 'courseid', $this->_customdata['courseid']);
         $mform->setType('courseid', PARAM_INT);
@@ -53,7 +56,7 @@ class settings_form extends \moodleform {
             'date_selector',
             'examdate',
             get_string('examdate', 'block_studyplan'),
-            ['startyear' => $year, 'stopyear' => $year + 3]
+            ['startyear' => min($year, $savedyear), 'stopyear' => max($year + 3, $savedyear)]
         );
         $mform->addElement('advcheckbox', 'nodate', '', get_string('noexambooked', 'block_studyplan'));
         $mform->disabledIf('examdate', 'nodate', 'checked');
@@ -64,8 +67,8 @@ class settings_form extends \moodleform {
             get_string('hoursperweek', 'block_studyplan'),
             ['size' => 4, 'inputmode' => 'decimal']
         );
-        $mform->setType('hours', PARAM_FLOAT);
-        $mform->setDefault('hours', $this->_customdata['defaulthours'] ?? 5);
+        $mform->setType('hours', PARAM_LOCALISEDFLOAT);
+        $mform->setDefault('hours', format_float((float) ($this->_customdata['defaulthours'] ?? 5), -1));
         $mform->addRule('hours', null, 'required', null, 'client');
 
         $mform->addElement('static', 'settingshelp', '', get_string('settingshelp', 'block_studyplan'));
@@ -92,9 +95,14 @@ class settings_form extends \moodleform {
             }
         }
 
-        $hours = unformat_float((string) ($data['hours'] ?? ''));
+        // Submitted text is already turned into a number (or false) by the PARAM_LOCALISEDFLOAT cleaning.
+        $hours = $data['hours'] ?? null;
+        if (is_string($hours)) {
+            $hours = unformat_float($hours, true);
+        }
         if (
             $hours === null
+            || !is_numeric($hours)
             || $hours < self::MIN_HOURS
             || $hours > self::MAX_HOURS
             || fmod($hours * 2, 1) != 0

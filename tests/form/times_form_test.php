@@ -132,7 +132,7 @@ final class times_form_test extends \advanced_testcase {
         $this->assertStringContainsString("name=\"minutes[$page1]\"", $html);
         $this->assertStringContainsString('value="50"', $html);
         $this->assertStringContainsString('placeholder="20"', $html);
-        $this->assertStringContainsString('Intro page (Page)', $html);
+        $this->assertStringContainsString('Intro page (Page, default 20 min)', $html);
         $this->assertStringContainsString('placeholder="10"', $html);
         $this->assertStringNotContainsString('name="minutes[' . (int) $mods['untracked']->cmid . ']"', $html);
     }

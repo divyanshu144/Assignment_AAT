@@ -42,16 +42,16 @@ Feature: A tutor sets study times and sees how the class is doing
     And I am on the "Course 1" course page logged in as teacher1
     When I click on "Set study times" "link" in the "My Study Plan" "block"
     Then I should see "This replaces any study times already set for activities of this type."
-    And the "placeholder" attribute of "Notes 1 (Page)" "field" should contain "20"
+    And the "placeholder" attribute of "Notes 1 (Page, default 20 min)" "field" should contain "20"
     When I set the following fields to these values:
       | Activity type            | Page (3) |
       | Minutes for each activity | 25       |
     And I press "Apply to all"
     Then I should see "Set 25 minutes for 3 activities."
-    And the field "Notes 1 (Page)" matches value "25"
-    And the field "Notes 2 (Page)" matches value "25"
-    And the field "Notes 3 (Page)" matches value "25"
-    And the field "Link 1 (URL)" matches value ""
+    And the field "Notes 1 (Page, default 20 min)" matches value "25"
+    And the field "Notes 2 (Page, default 20 min)" matches value "25"
+    And the field "Notes 3 (Page, default 20 min)" matches value "25"
+    And the field "Link 1 (URL, default 10 min)" matches value ""
 
   Scenario: A tutor sets one activity, clears another and leaves a third out
     Given the following "blocks" exist:
@@ -64,16 +64,16 @@ Feature: A tutor sets study times and sees how the class is doing
       | Minutes for each activity | 25       |
     And I press "Apply to all"
     When I set the following fields to these values:
-      | Notes 1 (Page) | 40 |
-      | Notes 2 (Page) |    |
-      | Notes 3 (Page) | 0  |
-      | Link 1 (URL)   | 5  |
+      | Notes 1 (Page, default 20 min) | 40 |
+      | Notes 2 (Page, default 20 min) |    |
+      | Notes 3 (Page, default 20 min) | 0  |
+      | Link 1 (URL, default 10 min)   | 5  |
     And I press "Save changes"
     Then I should see "Study times saved."
-    And the field "Notes 1 (Page)" matches value "40"
-    And the field "Notes 2 (Page)" matches value ""
-    And the field "Notes 3 (Page)" matches value "0"
-    And the field "Link 1 (URL)" matches value "5"
+    And the field "Notes 1 (Page, default 20 min)" matches value "40"
+    And the field "Notes 2 (Page, default 20 min)" matches value ""
+    And the field "Notes 3 (Page, default 20 min)" matches value "0"
+    And the field "Link 1 (URL, default 10 min)" matches value "5"
 
   Scenario: A tutor cannot save a study time that is not a whole number of minutes
     Given the following "blocks" exist:
@@ -81,7 +81,7 @@ Feature: A tutor sets study times and sees how the class is doing
       | studyplan | Course       | C1        | course-view-*   | side-pre      |
     And I am on the "Course 1" course page logged in as teacher1
     And I click on "Set study times" "link" in the "My Study Plan" "block"
-    When I set the field "Notes 1 (Page)" to "abc"
+    When I set the field "Notes 1 (Page, default 20 min)" to "abc"
     And I press "Save changes"
     Then I should see "Enter a whole number of minutes from 0 to"
     And I should not see "Study times saved."

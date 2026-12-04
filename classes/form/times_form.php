@@ -53,6 +53,7 @@ class times_form extends \moodleform {
             $label = get_string('timeslabel', 'block_studyplan', [
                 'name' => format_string($activity->name, true, ['context' => $context]),
                 'type' => $activity->modfullname,
+                'minutes' => $activity->minutes,
             ]);
             $mform->addElement(
                 'text',
