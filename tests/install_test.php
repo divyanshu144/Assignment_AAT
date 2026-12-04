@@ -51,4 +51,15 @@ final class install_test extends \advanced_testcase {
             );
         }
     }
+
+    /**
+     * Learners may plan, and teachers may manage times, by default.
+     */
+    public function test_archetype_defaults(): void {
+        $this->resetAfterTest();
+
+        $this->assertArrayHasKey('block/studyplan:plan', get_default_capabilities('student'));
+        $this->assertArrayHasKey('block/studyplan:managetimes', get_default_capabilities('editingteacher'));
+        $this->assertArrayNotHasKey('block/studyplan:managetimes', get_default_capabilities('student'));
+    }
 }
