@@ -29,6 +29,9 @@
     * block-studyplan-tick
     * block-studyplan-item (the row) and block-studyplan-done (added to the row while the activity is done)
 
+    block-studyplan-printdone is the word "Done" next to a tick box. It is hidden on screen and shown on paper
+    for done rows, so a printout still says what is done even where a checkbox does not print clearly.
+
     Data attributes required for JS:
     * data-cmid
     * data-name
@@ -67,6 +70,7 @@
             <input type="checkbox" class="form-check-input block-studyplan-tick" id="{{tickid}}"
                 data-cmid="{{cmid}}" data-name="{{plainname}}"{{#complete}} checked{{/complete}} disabled>
             <label class="form-check-label visually-hidden" for="{{tickid}}">{{ticklabel}}</label>
+            <span class="block-studyplan-printdone">{{#str}} done, block_studyplan {{/str}}</span>
         </span>
     {{/manual}}
     <span class="block-studyplan-name flex-grow-1">

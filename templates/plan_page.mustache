@@ -36,6 +36,11 @@
     * hasnewactivities, newactivities - Activities added to the course after the plan was made
     * formhtml - The rendered settings form, which has no heading of its own: the template gives it an h2
     * canreplan, replanaction, actionurl, courseid, sesskey - The re-plan button's form
+    * printheader - Shown only on paper: learner, course, exam, hours, printedon
+
+    Anything that makes no sense on paper (the Print button, the settings form) is inside an element with the
+    block-studyplan-noprint or block-studyplan-settings class, which styles.css hides when printing. The print
+    script (amd/src/print.js) binds the Print button and opens every week for the printout.
 
     Example context (json):
     {
@@ -80,7 +85,11 @@
         "replanaction": "replan",
         "actionurl": "https://example.com/blocks/studyplan/plan.php",
         "courseid": 2,
-        "sesskey": "abc123"
+        "sesskey": "abc123",
+        "printheader": {
+            "learner": "Lena Learner", "course": "AAT Level 2 Bookkeeping", "exam": "Monday, 1 March 2027",
+            "hours": "5h", "printedon": "Printed on Wednesday, 9 December 2026"
+        }
     }
 }}
 <div class="block-studyplan-plan" data-region="studyplan-root" data-courseid="{{courseid}}">
@@ -89,6 +98,14 @@
     {{/hasplan}}
 
     {{#hasplan}}
+    <div class="d-none d-print-block block-studyplan-printheader mb-3" data-region="studyplan-printheader">
+        {{#printheader}}
+        <p class="h3 mb-1">{{learner}}</p>
+        <p class="mb-1">{{course}}</p>
+        <p class="mb-1">{{#str}} examdate, block_studyplan {{/str}}: {{exam}} &middot; {{#str}} hoursperweek, block_studyplan {{/str}}: {{hours}}</p>
+        <p class="mb-0 text-muted">{{printedon}}</p>
+        {{/printheader}}
+    </div>
     <section class="mb-4" aria-labelledby="studyplan-summary-heading">
         <h2 id="studyplan-summary-heading" class="h4">{{#str}} planheading, block_studyplan {{/str}}</h2>
         <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
@@ -103,6 +120,9 @@
         <p class="mb-1" data-region="studyplan-thisweek"{{^thisweekload}} hidden{{/thisweekload}}>{{thisweekload}}</p>
         <div data-region="studyplan-catchup"{{^catchuptext}} hidden{{/catchuptext}}>
             <p class="mb-1" data-region="studyplan-catchuptext">{{catchuptext}}</p>
+        </div>
+        <div class="mt-3 block-studyplan-noprint">
+            <button type="button" class="btn btn-secondary" data-action="studyplan-print">{{#str}} printplan, block_studyplan {{/str}}</button>
         </div>
     </section>
 
@@ -144,7 +164,7 @@
         <p class="text-muted">{{#str}} noactivities, block_studyplan {{/str}}</p>
     {{/hasactivities}}
 
-    <section class="mb-4" aria-labelledby="studyplan-settings-heading">
+    <section class="mb-4 block-studyplan-settings" aria-labelledby="studyplan-settings-heading">
         <h2 id="studyplan-settings-heading" class="h4">{{#str}} settingsheading, block_studyplan {{/str}}</h2>
         {{{formhtml}}}
         {{#canreplan}}
@@ -162,8 +182,9 @@
 </div>
 {{#hasplan}}
 {{#js}}
-    require(['block_studyplan/tick'], function(t) {
-        t.init();
+    require(['block_studyplan/tick', 'block_studyplan/print'], function(tick, print) {
+        tick.init();
+        print.init();
     });
 {{/js}}
 {{/hasplan}}

@@ -36,3 +36,54 @@
 .block-studyplan-item.block-studyplan-done .block-studyplan-name {
     color: var(--bs-secondary-color, #6c757d);
 }
+
+.block-studyplan-printdone {
+    display: none;
+}
+
+@media print {
+    /* Moodle's own page furniture. */
+    nav.navbar,
+    .secondary-navigation,
+    #page-navbar,
+    .drawer,
+    .drawer-toggles,
+    #page-footer,
+    .btn-footer-popover,
+    .btn-footer-communication {
+        display: none;
+    }
+
+    /* The page's own controls: the Print button, the settings form and every button. */
+    .block-studyplan-plan .block-studyplan-noprint,
+    .block-studyplan-plan .block-studyplan-settings,
+    .block-studyplan-plan button {
+        display: none;
+    }
+
+    /* Every week is printed open, even if the browser has not opened its details element. */
+    .block-studyplan-plan details:not([open]) > *:not(summary) {
+        display: block;
+    }
+
+    .block-studyplan-plan details.block-studyplan-week {
+        break-inside: avoid;
+    }
+
+    /* Checkboxes print as they are shown; the word "Done" backs them up on rows that are done. */
+    .block-studyplan-plan .block-studyplan-tick {
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+        opacity: 1;
+    }
+
+    .block-studyplan-plan .block-studyplan-done .block-studyplan-printdone {
+        display: inline;
+        margin-left: 0.25rem;
+    }
+
+    .block-studyplan-plan .progress {
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+    }
+}

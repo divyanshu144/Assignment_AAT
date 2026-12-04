@@ -122,6 +122,61 @@ final class plan_page_test extends \advanced_testcase {
         $this->assertSame('To catch up, re-plan from today.', $this->export($course, $student, $service)->catchuptext);
     }
 
+    public function test_export_has_print_header(): void {
+        [$course, $student, $service] = $this->setup_course();
+        $this->setUser($student);
+        $examdate = (new \DateTimeImmutable('2027-03-01', new \DateTimeZone('Europe/London')))->getTimestamp();
+        $service->create_or_replan($student->id, $examdate, 330);
+
+        $header = $this->export($course, $student, $service)->printheader;
+
+        $this->assertSame(fullname($student), $header->learner);
+        $this->assertSame($course->fullname, $header->course);
+        $this->assertSame('Monday, 1 March 2027', $header->exam);
+        $this->assertSame('5h 30m', $header->hours);
+        $this->assertSame('Printed on Wednesday, 9 December 2026', $header->printedon);
+    }
+
+    public function test_print_header_says_not_booked_without_an_exam_date(): void {
+        [$course, $student, $service] = $this->setup_course();
+        $this->setUser($student);
+        $service->create_or_replan($student->id, null, 300);
+
+        $this->assertSame('Not booked', $this->export($course, $student, $service)->printheader->exam);
+    }
+
+    public function test_rendered_page_has_print_button_and_print_only_header(): void {
+        global $PAGE;
+        [$course, $student, $service] = $this->setup_course();
+        $service->create_or_replan($student->id, null, 300);
+        $this->setUser($student);
+        $PAGE->set_url('/blocks/studyplan/plan.php');
+
+        $page = new plan_page($course, $service->summary($student->id), '<form id="settings"></form>');
+        $html = $PAGE->get_renderer('block_studyplan')->render($page);
+
+        $this->assertStringContainsString('data-action="studyplan-print"', $html);
+        $this->assertStringContainsString('Print my plan', $html);
+        $this->assertMatchesRegularExpression(
+            '/<div class="[^"]*d-none d-print-block[^"]*"[^>]*data-region="studyplan-printheader"/',
+            $html
+        );
+        $this->assertStringContainsString('Printed on Wednesday, 9 December 2026', $html);
+        $this->assertStringContainsString('block-studyplan-settings', $html);
+    }
+
+    public function test_page_without_a_plan_has_no_print_button(): void {
+        global $PAGE;
+        [$course, $student, $service] = $this->setup_course();
+        $this->setUser($student);
+        $PAGE->set_url('/blocks/studyplan/plan.php');
+
+        $page = new plan_page($course, $service->summary($student->id), '<form id="settings"></form>');
+        $html = $PAGE->get_renderer('block_studyplan')->render($page);
+
+        $this->assertStringNotContainsString('studyplan-print', $html);
+    }
+
     public function test_readiness_when_no_exam_booked(): void {
         [$course, $student, $service] = $this->setup_course();
         $service->create_or_replan($student->id, null, 300);

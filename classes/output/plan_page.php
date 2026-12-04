@@ -73,6 +73,7 @@ class plan_page implements \renderable, \templatable {
         $data->catchuptext = $exporter->catch_up_text();
         $data->thisweekload = $exporter->this_week_text();
         $data->minutesperweek = renderer::format_minutes($summary->minutesperweek);
+        $data->printheader = $this->print_header($exporter, $data->minutesperweek);
 
         $data->catchup = $exporter->items($summary->catchup, 'studyplan-tick-catchup-');
         $data->hascatchup = !empty($data->catchup);
@@ -92,6 +93,26 @@ class plan_page implements \renderable, \templatable {
         $data->courseid = (int) $this->course->id;
         $data->sesskey = sesskey();
         return $data;
+    }
+
+    /**
+     * The lines at the top of the printed plan: who it is for, what it is for and when it was printed.
+     *
+     * @param summary_exporter $exporter The shared exporter.
+     * @param string $hours The learner's hours per week, already formatted.
+     * @return \stdClass
+     */
+    private function print_header(summary_exporter $exporter, string $hours): \stdClass {
+        global $USER;
+        $header = new \stdClass();
+        $header->learner = fullname($USER);
+        $header->course = format_string($this->course->fullname, true, ['context' => \context_course::instance($this->course->id)]);
+        $header->exam = $this->summary->examdate === null
+            ? get_string('examnotbooked', 'block_studyplan')
+            : $exporter->date($this->summary->examdate);
+        $header->hours = $hours;
+        $header->printedon = get_string('printedon', 'block_studyplan', $exporter->date(\core\di::get(\core\clock::class)->time()));
+        return $header;
     }
 
     /**

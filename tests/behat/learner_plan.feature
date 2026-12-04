@@ -183,3 +183,15 @@ Feature: A learner makes a study plan and works through it
     And "[data-region='studyplan-catchup']" "css_element" should not be visible
     When I click on "Mark Notes 4 as done" "checkbox"
     Then I should see "To catch up, re-plan from today." in the "[data-region='studyplan-catchuptext']" "css_element"
+
+  Scenario: A learner with a plan can print it, and sees no print button before making one
+    Given I am on the "Course 1" course page logged in as student1
+    When I click on "Create my plan" "link" in the "My Study Plan" "block"
+    Then I should not see "Print my plan"
+    When I set the following fields to these values:
+      | I haven't booked my exam yet | 1 |
+      | Hours per week               | 5 |
+    And I press "Create my plan"
+    Then "Print my plan" "button" should exist
+    And I should see "Not booked"
+    And I should see "Printed on"
