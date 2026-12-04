@@ -323,9 +323,90 @@ final class block_test extends \advanced_testcase {
         [$course] = $this->setup_course();
         $block = $this->create_block($course);
 
-        $this->assertSame(['course-view' => true], $block->applicable_formats());
+        $this->assertSame(['course-view' => true, 'my' => true], $block->applicable_formats());
         $this->assertFalse($block->instance_allow_multiple());
         $this->assertFalse($block->has_config());
         $this->assertTrue($block->instance_allow_config());
+    }
+
+    /**
+     * Build the block as it would appear on the user's Dashboard.
+     *
+     * @param \stdClass $user The user whose Dashboard it is.
+     * @return \block_studyplan
+     */
+    private function create_dashboard_block(\stdClass $user): \block_studyplan {
+        global $DB;
+        $context = \context_user::instance($user->id);
+        $instance = $this->getDataGenerator()->create_block('studyplan', [
+            'parentcontextid' => $context->id,
+            'pagetypepattern' => 'my-index',
+        ]);
+        $page = new \moodle_page();
+        $page->set_course(get_site());
+        $page->set_context($context);
+        $page->set_pagetype('my-index');
+        return block_instance('studyplan', $DB->get_record('block_instances', ['id' => $instance->id]), $page);
+    }
+
+    public function test_dashboard_lists_the_learners_courses(): void {
+        [$course, $student] = $this->setup_course();
+        $this->getDataGenerator()->create_block('studyplan', ['parentcontextid' => \context_course::instance($course->id)->id]);
+        (new plan_service($course))->create_or_replan((int) $student->id, null, 300);
+        $this->clock->bump(8 * DAYSECS);
+        $this->setUser($student);
+
+        $html = $this->create_dashboard_block($student)->get_content()->text;
+
+        $this->assertStringContainsString('<ul', $html);
+        $this->assertStringContainsString(format_string($course->fullname), $html);
+        $this->assertStringContainsString('/blocks/studyplan/plan.php?courseid=' . $course->id, $html);
+        $this->assertStringContainsString('3 tasks behind', $html);
+        $this->assertStringContainsString('0% of your plan complete', $html);
+        $this->assertStringContainsString('Next: ', $html);
+        $this->assertStringNotContainsString('Create my plan', $html);
+        $this->assertStringNotContainsString('block-studyplan-tick', $html);
+        $this->assertStringNotContainsString('type="checkbox"', $html);
+    }
+
+    public function test_dashboard_invites_a_plan_for_a_course_without_one(): void {
+        [$course, $student] = $this->setup_course();
+        $this->getDataGenerator()->create_block('studyplan', ['parentcontextid' => \context_course::instance($course->id)->id]);
+        $this->setUser($student);
+
+        $html = $this->create_dashboard_block($student)->get_content()->text;
+
+        $this->assertStringContainsString('Create my plan', $html);
+        $this->assertStringNotContainsString('Next: ', $html);
+    }
+
+    public function test_dashboard_explains_itself_when_there_is_nothing_to_show(): void {
+        $this->resetAfterTest();
+        $teacher = $this->getDataGenerator()->create_user();
+        $course = $this->getDataGenerator()->create_course();
+        $this->getDataGenerator()->enrol_user($teacher->id, $course->id, 'editingteacher');
+        $this->setUser($teacher);
+
+        $html = $this->create_dashboard_block($teacher)->get_content()->text;
+
+        $this->assertStringContainsString("This shows your study plans for courses you're studying.", $html);
+        $this->assertStringNotContainsString('<ul', $html);
+    }
+
+    public function test_dashboard_is_empty_for_guest(): void {
+        $this->resetAfterTest();
+        $this->setGuestUser();
+
+        $this->assertSame('', $this->create_dashboard_block(\core_user::get_user(guest_user()->id))->get_content()->text);
+    }
+
+    public function test_course_page_is_unchanged_by_the_dashboard_view(): void {
+        [$course, $student] = $this->setup_course();
+        $this->setUser($student);
+
+        $html = $this->content($course);
+
+        $this->assertStringContainsString('Know exactly what to study each week', $html);
+        $this->assertStringNotContainsString("This shows your study plans", $html);
     }
 }

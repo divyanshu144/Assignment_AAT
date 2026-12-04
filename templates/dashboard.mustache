@@ -1,0 +1,74 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+{{!
+    @template block_studyplan/dashboard
+
+    The Study Plan block on the Dashboard: one list item per course the user is studying, linking to the
+    full plan, with progress in words, the status in words and the next thing to do (or an invitation to
+    make a plan). There are no tick boxes here: ticking stays in the course.
+
+    Context variables required for this template:
+    * hascourses - Whether there is anything to list
+    * courses - The courses: name, url, hasplan, percent, percenttext, statustext, statusclass, hasnext, nexttext
+
+    Example context (json):
+    {
+        "hascourses": true,
+        "courses": [
+            {
+                "name": "AAT Bookkeeping Level 2",
+                "url": "https://example.com/blocks/studyplan/plan.php?courseid=2",
+                "hasplan": true,
+                "percent": 38,
+                "percenttext": "38% of your plan complete",
+                "statustext": "2 tasks behind (50m)",
+                "statusclass": "bg-warning text-dark",
+                "hasnext": true,
+                "nexttext": "Next: Quiz: VAT and Discounts"
+            },
+            {
+                "name": "AAT Bookkeeping Level 3",
+                "url": "https://example.com/blocks/studyplan/plan.php?courseid=3",
+                "hasplan": false,
+                "hasnext": false
+            }
+        ]
+    }
+}}
+<div class="block-studyplan-dashboard">
+    {{^hascourses}}
+        <p class="mb-0">{{#str}} dashboard_none, block_studyplan {{/str}}</p>
+    {{/hascourses}}
+    {{#hascourses}}
+        <ul class="list-unstyled mb-0">
+            {{#courses}}
+                <li class="mb-3">
+                    <a href="{{url}}" class="fw-bold">{{name}}</a>
+                    {{#hasplan}}
+                        <div>
+                            <span class="badge {{statusclass}}">{{statustext}}</span>
+                            <span class="small">{{percenttext}}</span>
+                        </div>
+                        {{#hasnext}}<div class="small text-muted">{{nexttext}}</div>{{/hasnext}}
+                    {{/hasplan}}
+                    {{^hasplan}}
+                        <div><a class="btn btn-primary btn-sm mt-1" href="{{url}}">{{#str}} createplan, block_studyplan {{/str}}</a></div>
+                    {{/hasplan}}
+                </li>
+            {{/courses}}
+        </ul>
+    {{/hascourses}}
+</div>

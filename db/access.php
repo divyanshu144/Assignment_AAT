@@ -36,6 +36,15 @@ $capabilities = [
         'clonepermissionsfrom' => 'moodle/site:manageblocks',
     ],
 
+    'block/studyplan:myaddinstance' => [
+        'captype' => 'write',
+        'contextlevel' => CONTEXT_SYSTEM,
+        'archetypes' => [
+            'user' => CAP_ALLOW,
+        ],
+        'clonepermissionsfrom' => 'moodle/my:manageblocks',
+    ],
+
     'block/studyplan:plan' => [
         'captype' => 'write',
         'contextlevel' => CONTEXT_COURSE,

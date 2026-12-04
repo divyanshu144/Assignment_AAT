@@ -55,6 +55,16 @@ class renderer extends \plugin_renderer_base {
     }
 
     /**
+     * Render the list of courses on the Dashboard.
+     *
+     * @param dashboard_content $content The Dashboard content.
+     * @return string HTML.
+     */
+    public function render_dashboard_content(dashboard_content $content): string {
+        return $this->render_from_template('block_studyplan/dashboard', $content->export_for_template($this));
+    }
+
+    /**
      * Study minutes as people say them: "45m", "1h", "1h 30m".
      *
      * @param int $minutes Minutes.

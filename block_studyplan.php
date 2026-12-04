@@ -30,12 +30,12 @@ class block_studyplan extends block_base {
     }
 
     /**
-     * The block is only available on course pages.
+     * The block is available on course pages and on the Dashboard.
      *
      * @return array
      */
     public function applicable_formats(): array {
-        return ['course-view' => true];
+        return ['course-view' => true, 'my' => true];
     }
 
     /**
@@ -66,7 +66,8 @@ class block_studyplan extends block_base {
     }
 
     /**
-     * Returns the block content: the learner's plan summary, an invitation to make a plan, or the
+     * Returns the block content. On the Dashboard that is the learner's courses with their progress. On a
+     * course page it is the learner's plan summary, an invitation to make a plan, or the
      * teacher's overview. Empty (so Moodle hides the block) for anyone else.
      *
      * @return stdClass
@@ -80,6 +81,10 @@ class block_studyplan extends block_base {
         $this->content = new stdClass();
         $this->content->text = '';
         $this->content->footer = '';
+
+        if ($this->page->context->contextlevel === CONTEXT_USER) {
+            return $this->dashboard_content();
+        }
 
         $course = $this->page->course;
         if ((int) $course->id === SITEID || !isloggedin() || isguestuser()) {
@@ -102,6 +107,23 @@ class block_studyplan extends block_base {
                 'managetimes' => $managetimes,
             ] + \block_studyplan\local\overview::plan_counts($course, (int) groups_get_course_group($course)));
         }
+        $this->content->text = $this->page->get_renderer('block_studyplan')->render($content);
+        return $this->content;
+    }
+
+    /**
+     * The Dashboard content: the signed-in user's study plans across their courses, or a line explaining
+     * what the block shows when they have none.
+     *
+     * @return stdClass
+     */
+    private function dashboard_content(): stdClass {
+        global $USER;
+
+        if (!isloggedin() || isguestuser()) {
+            return $this->content;
+        }
+        $content = new \block_studyplan\output\dashboard_content(\block_studyplan\local\dashboard::rows((int) $USER->id));
         $this->content->text = $this->page->get_renderer('block_studyplan')->render($content);
         return $this->content;
     }

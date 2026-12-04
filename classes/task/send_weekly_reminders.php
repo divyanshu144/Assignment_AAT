@@ -16,6 +16,7 @@
 
 namespace block_studyplan\task;
 
+use block_studyplan\local\course_block;
 use block_studyplan\local\plan_repository;
 use block_studyplan\local\plan_service;
 use block_studyplan\local\reminder;
@@ -57,7 +58,7 @@ class send_weekly_reminders extends \core\task\scheduled_task {
         $sent = 0;
         foreach ($bycourse as $courseid => $courseplans) {
             $course = $DB->get_record('course', ['id' => $courseid]);
-            if (!$course || !$this->block_is_visible($courseid)) {
+            if (!$course || !course_block::is_visible($courseid)) {
                 continue;
             }
             $service = new plan_service($course);
@@ -102,27 +103,5 @@ class send_weekly_reminders extends \core\task\scheduled_task {
             return false;
         }
         return (bool) message_send(reminder::message($course, $user, $summary));
-    }
-
-    /**
-     * Whether the course still has a Study Plan block that is not hidden.
-     *
-     * @param int $courseid The course.
-     * @return bool
-     */
-    private function block_is_visible(int $courseid): bool {
-        global $DB;
-
-        $sql = "SELECT 1
-                  FROM {block_instances} bi
-                 WHERE bi.blockname = :blockname
-                   AND bi.parentcontextid = :contextid
-                   AND NOT EXISTS (
-                       SELECT 1 FROM {block_positions} bp WHERE bp.blockinstanceid = bi.id AND bp.visible = 0
-                   )";
-        return $DB->record_exists_sql($sql, [
-            'blockname' => 'studyplan',
-            'contextid' => \context_course::instance($courseid)->id,
-        ]);
     }
 }
