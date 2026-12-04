@@ -1,0 +1,152 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+namespace block_studyplan\output;
+
+use block_studyplan\local\plan_service;
+
+/**
+ * Tests for the data the full-plan page hands to its template.
+ *
+ * @package    block_studyplan
+ * @copyright  2026 Divyanshu Charak
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+#[\PHPUnit\Framework\Attributes\CoversClass(plan_page::class)]
+final class plan_page_test extends \advanced_testcase {
+    /**
+     * A London student in a course with a few manually completed activities, clock frozen on Wed 9 Dec 2026.
+     *
+     * @return array [course, student, plan_service]
+     */
+    private function setup_course(): array {
+        $this->resetAfterTest();
+        $this->setTimezone('Europe/London', 'Europe/London');
+        $now = (new \DateTimeImmutable('2026-12-09 10:00', new \DateTimeZone('Europe/London')))->getTimestamp();
+        $this->mock_clock_with_frozen($now);
+
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course(['enablecompletion' => 1]);
+        $student = $gen->create_user(['timezone' => 'Europe/London']);
+        $gen->enrol_user($student->id, $course->id, 'student');
+        foreach (['page', 'page', 'url'] as $modname) {
+            $gen->create_module($modname, ['course' => $course->id, 'completion' => COMPLETION_TRACKING_MANUAL]);
+        }
+        return [$course, $student, new plan_service($course)];
+    }
+
+    /**
+     * Build the page data for a learner.
+     *
+     * @param \stdClass $course The course.
+     * @param \stdClass $student The learner.
+     * @param plan_service $service The service.
+     * @return \stdClass
+     */
+    private function export(\stdClass $course, \stdClass $student, plan_service $service): \stdClass {
+        global $PAGE;
+        $page = new plan_page($course, $service->summary($student->id), '<form id="settings"></form>');
+        $PAGE->set_url('/blocks/studyplan/plan.php');
+        return $page->export_for_template($PAGE->get_renderer('block_studyplan'));
+    }
+
+    public function test_export_for_template_with_plan(): void {
+        [$course, $student, $service] = $this->setup_course();
+        $examdate = (new \DateTimeImmutable('2027-03-01', new \DateTimeZone('Europe/London')))->getTimestamp();
+        $service->create_or_replan($student->id, $examdate, 300);
+
+        $data = $this->export($course, $student, $service);
+
+        $this->assertTrue($data->hasplan);
+        $this->assertNotEmpty($data->readiness);
+        $this->assertStringContainsString('finish by', $data->readiness);
+        $this->assertCount(1, $data->weeks);
+        $week = $data->weeks[0];
+        $this->assertTrue($week->current);
+        $this->assertSame('This week', $week->label);
+        $this->assertCount(3, $week->items);
+        $this->assertSame('50m', $week->minutes);
+        $this->assertFalse($data->hasnewactivities);
+        $this->assertSame('<form id="settings"></form>', $data->formhtml);
+        $this->assertTrue($data->canreplan);
+        $this->assertSame('replan', $data->replanaction);
+        $this->assertNotEmpty($data->sesskey);
+    }
+
+    public function test_export_for_template_without_plan(): void {
+        [$course, $student, $service] = $this->setup_course();
+
+        $data = $this->export($course, $student, $service);
+
+        $this->assertFalse($data->hasplan);
+        $this->assertSame('', $data->readiness);
+        $this->assertSame([], $data->weeks);
+        $this->assertFalse($data->canreplan);
+    }
+
+    public function test_readiness_when_exam_is_too_soon(): void {
+        [$course, $student, $service] = $this->setup_course();
+        for ($i = 0; $i < 6; $i++) {
+            $this->getDataGenerator()->create_module(
+                'assign',
+                ['course' => $course->id, 'completion' => COMPLETION_TRACKING_MANUAL]
+            );
+        }
+        $examdate = (new \DateTimeImmutable('2026-12-16', new \DateTimeZone('Europe/London')))->getTimestamp();
+        $service->create_or_replan($student->id, $examdate, 60);
+
+        $data = $this->export($course, $student, $service);
+
+        $this->assertStringContainsString('you\'d finish after your exam', $data->readiness);
+    }
+
+    public function test_readiness_when_no_exam_booked(): void {
+        [$course, $student, $service] = $this->setup_course();
+        $service->create_or_replan($student->id, null, 300);
+
+        $data = $this->export($course, $student, $service);
+
+        $this->assertStringContainsString('you\'ll finish around', $data->readiness);
+    }
+
+    public function test_rendered_page_has_labelled_tick_boxes_and_open_current_week(): void {
+        global $PAGE;
+        [$course, $student, $service] = $this->setup_course();
+        $gen = $this->getDataGenerator();
+        $gen->create_module('page', [
+            'course' => $course->id,
+            'name' => 'Tom & Jerry',
+            'completion' => COMPLETION_TRACKING_AUTOMATIC,
+            'completionview' => COMPLETION_VIEW_REQUIRED,
+        ]);
+        $service->create_or_replan($student->id, null, 300);
+        $this->setUser($student);
+        $PAGE->set_url('/blocks/studyplan/plan.php');
+
+        $page = new plan_page($course, $service->summary($student->id), '<form id="settings"></form>');
+        $html = $PAGE->get_renderer('block_studyplan')->render($page);
+
+        $this->assertStringContainsString('<details class="block-studyplan-week mb-2 border rounded p-2" open', $html);
+        $this->assertStringContainsString('This week', $html);
+        $this->assertSame(3, substr_count($html, 'class="form-check-input block-studyplan-tick"'));
+        $this->assertSame(3, substr_count($html, 'for="studyplan-tick-'));
+        $this->assertStringContainsString('Completes automatically when you pass', $html);
+        $this->assertStringContainsString('Tom &amp; Jerry', $html);
+        $this->assertStringNotContainsString('&amp;amp;', $html);
+        $this->assertStringContainsString('name="action" value="replan"', $html);
+        $this->assertStringContainsString('<form id="settings"></form>', $html);
+    }
+}

@@ -1,0 +1,82 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template block_studyplan/activity_item
+
+    One activity in a study plan: a tick box (manual completion) or an automatic status, the
+    activity's name as a link, its study minutes and an "Overdue" tag.
+
+    The tick box is a real checkbox with a label. The block-studyplan-tick class and data attributes
+    are what the tick script hooks into. tickid is unique on the page: a row that appears twice (under
+    "Catch up" and in its week) gets a different tickid each time.
+
+    Classes required for JS:
+    * block-studyplan-tick
+
+    Data attributes required for JS:
+    * data-cmid
+    * data-name
+
+    Context variables required for this template:
+    * cmid - Course module id
+    * tickid - Unique id for the checkbox
+    * name - Activity name, already formatted as HTML
+    * plainname - Activity name as plain text
+    * ticklabel - Accessible label for the checkbox
+    * url - Link to the activity
+    * hasurl - Whether there is a link
+    * minutes - Study time, e.g. "1h 30m"
+    * manual - Whether the learner ticks it off themselves
+    * complete - Whether it is done
+    * overdue - Whether it was planned for an earlier week and is not done
+
+    Example context (json):
+    {
+        "cmid": 42,
+        "tickid": "studyplan-tick-42",
+        "name": "Quiz: VAT and Discounts",
+        "plainname": "Quiz: VAT and Discounts",
+        "ticklabel": "Mark Quiz: VAT and Discounts as done",
+        "url": "https://example.com/mod/quiz/view.php?id=42",
+        "hasurl": true,
+        "minutes": "1h 30m",
+        "manual": true,
+        "complete": false,
+        "overdue": true
+    }
+}}
+<li class="block-studyplan-item d-flex flex-wrap align-items-center gap-2 py-2 border-bottom" data-cmid="{{cmid}}">
+    {{#manual}}
+        <span class="form-check m-0">
+            <input type="checkbox" class="form-check-input block-studyplan-tick" id="{{tickid}}"
+                data-cmid="{{cmid}}" data-name="{{plainname}}"{{#complete}} checked{{/complete}}>
+            <label class="form-check-label visually-hidden" for="{{tickid}}">{{ticklabel}}</label>
+        </span>
+    {{/manual}}
+    <span class="block-studyplan-name flex-grow-1">
+        {{#hasurl}}<a href="{{url}}">{{{name}}}</a>{{/hasurl}}
+        {{^hasurl}}{{{name}}}{{/hasurl}}
+        {{^manual}}
+            <span class="d-block small text-muted">
+                {{#complete}}{{#str}} done, block_studyplan {{/str}}{{/complete}}
+                {{^complete}}{{#str}} autocomplete_hint, block_studyplan {{/str}}{{/complete}}
+            </span>
+        {{/manual}}
+    </span>
+    {{#overdue}}<span class="badge bg-warning text-dark">{{#str}} overdue, block_studyplan {{/str}}</span>{{/overdue}}
+    <span class="block-studyplan-minutes text-muted small">{{minutes}}</span>
+</li>

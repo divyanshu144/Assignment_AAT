@@ -1,0 +1,149 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template block_studyplan/plan_page
+
+    The full study plan page: summary, exam readiness, catch-up list, every week, new activities,
+    and the settings form with the re-plan button.
+
+    Context variables required for this template:
+    * hasplan - Whether the learner has a plan
+    * hasactivities - Whether the course has anything to plan
+    * percent, percenttext - Progress and its text equivalent
+    * statustext, statusclass - The status pill's wording and badge colour classes
+    * examline, readiness, thisweekload, minutesperweek - Summary lines (may be empty)
+    * hascatchup, catchup - Items from earlier weeks that are not done
+    * weeks - Each week: label, range, planned, progress, open, current, items
+    * hasnewactivities, newactivities - Activities added to the course after the plan was made
+    * formhtml - The rendered settings form
+    * canreplan, replanaction, actionurl, courseid, sesskey - The re-plan button's form
+
+    Example context (json):
+    {
+        "hasplan": true,
+        "hasactivities": true,
+        "percent": 38,
+        "percenttext": "38% of your plan complete",
+        "statustext": "2 tasks behind (50m)",
+        "statusclass": "bg-warning text-dark",
+        "examline": "Your exam is on Monday, 1 March 2027",
+        "readiness": "You're on course to finish by Sunday, 14 February 2027, 2 weeks before your exam.",
+        "thisweekload": "About 50m still to do this week",
+        "minutesperweek": "5h",
+        "hascatchup": true,
+        "catchup": [
+            {
+                "cmid": 42, "tickid": "studyplan-tick-catchup-42", "name": "Quiz: VAT and Discounts",
+                "plainname": "Quiz: VAT and Discounts", "ticklabel": "Mark Quiz: VAT and Discounts as done",
+                "url": "https://example.com/mod/quiz/view.php?id=42", "hasurl": true, "minutes": "20m",
+                "manual": false, "complete": false, "overdue": true
+            }
+        ],
+        "weeks": [
+            {
+                "week": 1, "label": "This week", "range": "Monday, 7 December 2026 to Sunday, 13 December 2026",
+                "planned": "50m planned", "progress": "0 of 1 done", "open": true, "current": true,
+                "items": [
+                    {
+                        "cmid": 43, "tickid": "studyplan-tick-43", "name": "Course Notes: Coding",
+                        "plainname": "Course Notes: Coding", "ticklabel": "Mark Course Notes: Coding as done",
+                        "url": "https://example.com/mod/page/view.php?id=43", "hasurl": true, "minutes": "30m",
+                        "manual": true, "complete": false, "overdue": false
+                    }
+                ]
+            }
+        ],
+        "hasnewactivities": false,
+        "newactivities": [],
+        "formhtml": "<form></form>",
+        "canreplan": true,
+        "replanaction": "replan",
+        "actionurl": "https://example.com/blocks/studyplan/plan.php",
+        "courseid": 2,
+        "sesskey": "abc123"
+    }
+}}
+<div class="block-studyplan-plan">
+    {{^hasplan}}
+        <p class="lead">{{#str}} noplanyet, block_studyplan {{/str}}</p>
+    {{/hasplan}}
+
+    {{#hasplan}}
+    <section class="mb-4" aria-labelledby="studyplan-summary-heading">
+        <h2 id="studyplan-summary-heading" class="h4">{{#str}} planheading, block_studyplan {{/str}}</h2>
+        <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
+            <span class="badge fs-6 {{statusclass}}">{{statustext}}</span>
+            <span>{{percenttext}}</span>
+        </div>
+        <div class="progress mb-3" aria-hidden="true">
+            <div class="progress-bar" style="width: {{percent}}%"></div>
+        </div>
+        {{#readiness}}<p class="mb-1">{{readiness}}</p>{{/readiness}}
+        {{#examline}}<p class="mb-1">{{examline}}</p>{{/examline}}
+        {{#thisweekload}}<p class="mb-1">{{thisweekload}}</p>{{/thisweekload}}
+    </section>
+
+    {{#hascatchup}}
+    <section class="mb-4" aria-labelledby="studyplan-catchup-heading">
+        <h2 id="studyplan-catchup-heading" class="h4">{{#str}} catchup, block_studyplan {{/str}}</h2>
+        <ul class="list-unstyled mb-0">
+            {{#catchup}}{{> block_studyplan/activity_item }}{{/catchup}}
+        </ul>
+    </section>
+    {{/hascatchup}}
+
+    <section class="mb-4" aria-labelledby="studyplan-weeks-heading">
+        <h2 id="studyplan-weeks-heading" class="h4">{{#str}} weeksheading, block_studyplan {{/str}}</h2>
+        {{#weeks}}
+        <details class="block-studyplan-week mb-2 border rounded p-2"{{#open}} open{{/open}} data-week="{{week}}">
+            <summary class="fw-bold">
+                {{label}}
+                <span class="fw-normal text-muted">&middot; {{range}} &middot; {{planned}} &middot; {{progress}}</span>
+            </summary>
+            <ul class="list-unstyled mb-0 mt-2">
+                {{#items}}{{> block_studyplan/activity_item }}{{/items}}
+            </ul>
+        </details>
+        {{/weeks}}
+    </section>
+
+    {{#hasnewactivities}}
+    <section class="mb-4" aria-labelledby="studyplan-new-heading">
+        <h2 id="studyplan-new-heading" class="h4">{{#str}} newincourse, block_studyplan {{/str}}</h2>
+        <ul class="list-unstyled mb-0">
+            {{#newactivities}}{{> block_studyplan/activity_item }}{{/newactivities}}
+        </ul>
+    </section>
+    {{/hasnewactivities}}
+    {{/hasplan}}
+
+    {{^hasactivities}}
+        <p class="text-muted">{{#str}} noactivities, block_studyplan {{/str}}</p>
+    {{/hasactivities}}
+
+    <section class="mb-4">
+        {{{formhtml}}}
+        {{#canreplan}}
+        <form method="post" action="{{actionurl}}" class="mt-3">
+            <input type="hidden" name="courseid" value="{{courseid}}">
+            <input type="hidden" name="action" value="{{replanaction}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <button type="submit" class="btn btn-secondary">{{#str}} replan, block_studyplan {{/str}}</button>
+        </form>
+        {{/canreplan}}
+    </section>
+</div>

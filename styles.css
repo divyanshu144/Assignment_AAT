@@ -1,0 +1,7 @@
+.block-studyplan-plan details.block-studyplan-week > summary {
+    cursor: pointer;
+}
+
+.block-studyplan-plan .block-studyplan-minutes {
+    white-space: nowrap;
+}
