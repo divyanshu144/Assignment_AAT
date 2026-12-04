@@ -107,9 +107,7 @@ class block_content implements \renderable, \templatable {
         $data->statustext = $exporter->status_text();
         $data->statusclass = $exporter->status_class();
         $data->examline = $this->exam_line($exporter);
-        $data->thisweekload = $summary->thisweekminutes > 0
-            ? get_string('thisweekload', 'block_studyplan', renderer::format_minutes($summary->thisweekminutes))
-            : '';
+        $data->thisweekload = $exporter->this_week_text();
         $data->upnext = $exporter->items(array_slice($summary->upnext, 0, 3), 'studyplan-tick-block-');
         $data->hasupnext = !empty($data->upnext);
     }

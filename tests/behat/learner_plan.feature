@@ -103,3 +103,24 @@ Feature: A learner makes a study plan and works through it
     When I click on "Mark Notes 1 as done" "checkbox" in the "My Study Plan" "block"
     Then I should see "4 tasks behind" in the "[data-region='studyplan-status']" "css_element"
     And I should see "Marked Notes 1 as not done. 4 tasks left." in the "[data-region='studyplan-live']" "css_element"
+
+  @javascript
+  Scenario: Ticking an item on the plan page updates the week line without reloading
+    Given the following "block_studyplan > plans" exist:
+      | course | user     | hours |
+      | C1     | student1 | 5     |
+    And I am on the "Course 1" course page logged in as student1
+    And I click on "Open my full plan" "link" in the "My Study Plan" "block"
+    And I should see "0 of 4 done" in the "[data-region='studyplan-weekprogress']" "css_element"
+    And I should see "About 1h 20m still to do this week" in the "[data-region='studyplan-thisweek']" "css_element"
+    When I click on "Mark Notes 1 as done" "checkbox"
+    Then I should see "1 of 4 done" in the "[data-region='studyplan-weekprogress']" "css_element"
+    And I should see "About 1h still to do this week" in the "[data-region='studyplan-thisweek']" "css_element"
+    When I click on "Mark Notes 2 as done" "checkbox"
+    And I click on "Mark Notes 3 as done" "checkbox"
+    And I click on "Mark Notes 4 as done" "checkbox"
+    Then I should see "4 of 4 done" in the "[data-region='studyplan-weekprogress']" "css_element"
+    And "[data-region='studyplan-thisweek']" "css_element" should not be visible
+    When I click on "Mark Notes 4 as done" "checkbox"
+    Then I should see "3 of 4 done" in the "[data-region='studyplan-weekprogress']" "css_element"
+    And I should see "About 20m still to do this week" in the "[data-region='studyplan-thisweek']" "css_element"

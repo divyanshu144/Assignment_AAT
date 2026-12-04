@@ -20,6 +20,7 @@ use block_studyplan\local\plan_service;
 use block_studyplan\output\summary_exporter;
 use core_external\external_api;
 use core_external\external_function_parameters;
+use core_external\external_multiple_structure;
 use core_external\external_single_structure;
 use core_external\external_value;
 
@@ -72,6 +73,11 @@ class get_progress extends external_api {
             'statustext' => $exporter->status_text(),
             'statusclass' => $exporter->status_class(),
             'remaining' => $summary->remaining,
+            'thisweektext' => $exporter->this_week_text(),
+            'weeks' => array_map(fn(array $week): array => [
+                'week' => $week['week'],
+                'progresstext' => $exporter->week_progress_text($week),
+            ], $summary->weeks),
         ];
     }
 
@@ -87,6 +93,20 @@ class get_progress extends external_api {
             'statustext' => new external_value(PARAM_TEXT, 'The status wording, for example "2 tasks behind (40m)"'),
             'statusclass' => new external_value(PARAM_TEXT, 'Badge classes for the status'),
             'remaining' => new external_value(PARAM_INT, 'Activities still to do'),
+            'thisweektext' => new external_value(
+                PARAM_TEXT,
+                'How much is still to do this week, for example "About 50m still to do this week"; empty when nothing is'
+            ),
+            'weeks' => new external_multiple_structure(
+                new external_single_structure([
+                    'week' => new external_value(PARAM_INT, 'Week number in the plan, from 1'),
+                    'progresstext' => new external_value(
+                        PARAM_TEXT,
+                        'How many of its activities are done, for example "1 of 2 done"'
+                    ),
+                ]),
+                'The progress line of every planned week, empty when there is no plan'
+            ),
         ]);
     }
 }

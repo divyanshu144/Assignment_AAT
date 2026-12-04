@@ -35,6 +35,8 @@ const SELECTORS = {
     PERCENT_TEXT: '[data-region="studyplan-percenttext"]',
     BAR: '[data-region="studyplan-bar"]',
     STATUS: '[data-region="studyplan-status"]',
+    THIS_WEEK: '[data-region="studyplan-thisweek"]',
+    WEEK_PROGRESS: '[data-region="studyplan-weekprogress"]',
 };
 
 const DONE_CLASS = 'block-studyplan-done';
@@ -113,7 +115,8 @@ const fetchProgress = async(box) => {
 };
 
 /**
- * Update the ring, percentage, progress bar and status pill in place, wherever they are on the page.
+ * Update the ring, percentage, progress bar, status pill, "still to do this week" line and each week's
+ * "N of M done" in place, wherever they are on the page.
  * The ticked checkbox itself is never touched, so focus stays where it is.
  *
  * @param {Object} progress What block_studyplan_get_progress returned.
@@ -137,6 +140,18 @@ const showProgress = (progress) => {
         progress.statusclass.split(' ').filter(Boolean).forEach((name) => pill.classList.add(name));
         pill.dataset.statusclass = progress.statusclass;
         pill.textContent = progress.statustext;
+    });
+    document.querySelectorAll(SELECTORS.THIS_WEEK).forEach((el) => {
+        // Shown only while there is something to say, as when the page is rendered.
+        el.textContent = progress.thisweektext;
+        el.hidden = progress.thisweektext === '';
+    });
+    progress.weeks.forEach((week) => {
+        document.querySelectorAll(SELECTORS.WEEK_PROGRESS).forEach((el) => {
+            if (el.dataset.week === String(week.week)) {
+                el.textContent = week.progresstext;
+            }
+        });
     });
 };
 

@@ -89,6 +89,45 @@ final class get_progress_test extends \advanced_testcase {
         $this->assertSame(4, $result['remaining']);
     }
 
+    public function test_returns_the_week_lines_the_page_shows(): void {
+        [$course, $learner] = $this->setup_course();
+        $this->setUser($learner);
+
+        $result = $this->call((int) $course->id);
+
+        $this->assertSame('About 1h 20m still to do this week', $result['thisweektext']);
+        $this->assertSame([['week' => 1, 'progresstext' => '0 of 4 done']], $result['weeks']);
+
+        $this->complete_activities($course, $learner, 1);
+        $result = $this->call((int) $course->id);
+
+        $this->assertSame('About 1h still to do this week', $result['thisweektext']);
+        $this->assertSame([['week' => 1, 'progresstext' => '1 of 4 done']], $result['weeks']);
+
+        // Nothing left: the line is empty so the page can hide it.
+        $this->complete_activities($course, $learner, 4);
+        $result = $this->call((int) $course->id);
+
+        $this->assertSame('', $result['thisweektext']);
+        $this->assertSame([['week' => 1, 'progresstext' => '4 of 4 done']], $result['weeks']);
+    }
+
+    public function test_week_lines_cover_every_planned_week(): void {
+        [$course, $learner] = $this->setup_course();
+        // One hour a week: two 20 minute pages fit in each week.
+        (new plan_service($course))->create_or_replan((int) $learner->id, null, 60);
+        $this->setUser($learner);
+        $this->complete_activities($course, $learner, 1);
+
+        $result = $this->call((int) $course->id);
+
+        $this->assertSame(
+            [['week' => 1, 'progresstext' => '1 of 2 done'], ['week' => 2, 'progresstext' => '0 of 2 done']],
+            $result['weeks']
+        );
+        $this->assertSame('About 20m still to do this week', $result['thisweektext']);
+    }
+
     public function test_follows_completion_and_matches_the_block_wording(): void {
         [$course, $learner] = $this->setup_course();
         $this->setUser($learner);
@@ -130,6 +169,8 @@ final class get_progress_test extends \advanced_testcase {
 
         $this->assertSame('No plan yet', $result['statustext']);
         $this->assertSame(4, $result['remaining']);
+        $this->assertSame('', $result['thisweektext']);
+        $this->assertSame([], $result['weeks']);
     }
 
     public function test_only_ever_describes_the_signed_in_user(): void {

@@ -72,9 +72,7 @@ class plan_page implements \renderable, \templatable {
             ? ''
             : get_string('examon', 'block_studyplan', $exporter->date($summary->examdate));
         $data->readiness = $summary->hasplan ? $this->readiness($tz, $exporter) : '';
-        $data->thisweekload = $summary->hasplan && $summary->thisweekminutes > 0
-            ? get_string('thisweekload', 'block_studyplan', renderer::format_minutes($summary->thisweekminutes))
-            : '';
+        $data->thisweekload = $exporter->this_week_text();
         $data->minutesperweek = renderer::format_minutes($summary->minutesperweek);
 
         $data->catchup = $exporter->items($summary->catchup, 'studyplan-tick-catchup-');
@@ -147,7 +145,6 @@ class plan_page implements \renderable, \templatable {
      * @return \stdClass
      */
     private function week(array $week, summary_exporter $exporter): \stdClass {
-        $total = count($week['items']);
         $export = new \stdClass();
         $export->week = $week['week'];
         $export->current = $week['current'];
@@ -162,7 +159,7 @@ class plan_page implements \renderable, \templatable {
         ]);
         $export->minutes = renderer::format_minutes($week['minutes']);
         $export->planned = get_string('weekplanned', 'block_studyplan', $export->minutes);
-        $export->progress = get_string('weekdone', 'block_studyplan', ['done' => $week['donecount'], 'total' => $total]);
+        $export->progress = $exporter->week_progress_text($week);
         $export->items = $exporter->items($week['items'], 'studyplan-tick-');
         return $export;
     }

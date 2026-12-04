@@ -24,8 +24,9 @@
 
     The ring is decorative (aria-hidden); the same figure is given to screen readers as text.
 
-    The data-region attributes on the ring, percent, percenttext and status are what the tick script
-    updates in place after an activity is ticked.
+    The data-region attributes on the ring, percent, percenttext, status and thisweek line are what the tick
+    script updates in place after an activity is ticked. The thisweek line is always rendered and hidden while
+    it is empty.
 
     Context variables required for this template:
     * courseid - Course id, which the tick script uses to refresh the progress figures
@@ -95,7 +96,7 @@
             <div>
                 <span class="badge {{statusclass}}" data-region="studyplan-status" data-statusclass="{{statusclass}}">{{statustext}}</span>
                 {{#examline}}<div class="small">{{examline}}</div>{{/examline}}
-                {{#thisweekload}}<div class="small text-muted">{{thisweekload}}</div>{{/thisweekload}}
+                <div class="small text-muted" data-region="studyplan-thisweek"{{^thisweekload}} hidden{{/thisweekload}}>{{thisweekload}}</div>
             </div>
         </div>
         {{#complete}}

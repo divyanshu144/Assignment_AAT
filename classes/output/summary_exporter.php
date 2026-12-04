@@ -58,6 +58,28 @@ class summary_exporter {
     }
 
     /**
+     * How much is still to do this week, or an empty string when there is nothing to say.
+     *
+     * @return string
+     */
+    public function this_week_text(): string {
+        if (!$this->summary->hasplan || $this->summary->thisweekminutes <= 0) {
+            return '';
+        }
+        return get_string('thisweekload', 'block_studyplan', renderer::format_minutes($this->summary->thisweekminutes));
+    }
+
+    /**
+     * How many of a planned week's activities are done, e.g. "1 of 2 done".
+     *
+     * @param array $week An entry from summary::$weeks.
+     * @return string
+     */
+    public function week_progress_text(array $week): string {
+        return get_string('weekdone', 'block_studyplan', ['done' => $week['donecount'], 'total' => count($week['items'])]);
+    }
+
+    /**
      * The status pill's wording.
      *
      * @return string

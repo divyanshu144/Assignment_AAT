@@ -27,7 +27,11 @@
     * statustext, statusclass - The status pill's wording and badge colour classes
     * examline, readiness, thisweekload, minutesperweek - Summary lines (may be empty)
     * hascatchup, catchup - Items from earlier weeks that are not done
-    * weeks - Each week: label, range, planned, progress, open, current, items
+    * weeks - Each week: week, label, range, planned, progress, open, current, items
+
+    The data-region attributes on the status, percenttext, bar, thisweek and each week's weekprogress are what
+    the tick script updates in place after an activity is ticked. The thisweek line is always rendered and hidden
+    while it is empty, so ticking an item off can bring it back.
     * hasnewactivities, newactivities - Activities added to the course after the plan was made
     * formhtml - The rendered settings form
     * canreplan, replanaction, actionurl, courseid, sesskey - The re-plan button's form
@@ -94,7 +98,7 @@
         </div>
         {{#readiness}}<p class="mb-1">{{readiness}}</p>{{/readiness}}
         {{#examline}}<p class="mb-1">{{examline}}</p>{{/examline}}
-        {{#thisweekload}}<p class="mb-1">{{thisweekload}}</p>{{/thisweekload}}
+        <p class="mb-1" data-region="studyplan-thisweek"{{^thisweekload}} hidden{{/thisweekload}}>{{thisweekload}}</p>
     </section>
 
     {{#hascatchup}}
@@ -112,7 +116,7 @@
         <details class="block-studyplan-week mb-2 border rounded p-2"{{#open}} open{{/open}} data-week="{{week}}">
             <summary class="fw-bold">
                 {{label}}
-                <span class="fw-normal text-muted">&middot; {{range}} &middot; {{planned}} &middot; {{progress}}</span>
+                <span class="fw-normal text-muted">&middot; {{range}} &middot; {{planned}} &middot; <span data-region="studyplan-weekprogress" data-week="{{week}}">{{progress}}</span></span>
             </summary>
             <ul class="list-unstyled mb-0 mt-2">
                 {{#items}}{{> block_studyplan/activity_item }}{{/items}}
