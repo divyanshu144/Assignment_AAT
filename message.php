@@ -77,8 +77,11 @@ if ($data = $form->get_data()) {
         notification::success(get_string($string, 'block_studyplan', $result['sent']));
     }
     if ($result['failed'] > 0) {
-        $string = $result['failed'] === 1 ? 'messagenotsent_one' : 'messagenotsent';
-        notification::warning(get_string($string, 'block_studyplan', $result['failed']));
+        notification::warning(
+            $result['failed'] === 1
+                ? get_string('messagenotsent_one', 'block_studyplan')
+                : get_string('messagenotsent', 'block_studyplan', $result['failed'])
+        );
     }
     redirect($overviewurl);
 }
