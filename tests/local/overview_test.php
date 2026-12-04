@@ -293,6 +293,68 @@ final class overview_test extends \advanced_testcase {
         $this->assertSame([$learners['a2']], array_column($rows, 'userid'));
     }
 
+    public function test_export_columns_match_the_table_headings(): void {
+        $this->assertSame(
+            ['Learner', 'Plan', 'Exam date', 'Status', 'Progress', 'Last completed'],
+            overview::export_columns()
+        );
+    }
+
+    public function test_export_rows_match_visible_rows(): void {
+        $this->setup_class();
+
+        $export = overview::export_rows($this->course, 'behind', 0);
+
+        // Only the learners who are behind, in the order of the page, with the tutor's wording and plain text cells.
+        $this->assertSame(['Ann Anders', 'Dan Dunn'], array_column($export, 0));
+        $this->assertSame(['Yes', 'Not booked', '3 tasks behind (50m)', '0%', ''], array_slice($export[0], 1));
+        $this->assertSame('2 tasks behind (30m)', $export[1][3]);
+        $this->assertSame('40%', $export[1][4]);
+        $this->assertSame(userdate(
+            overview::rows($this->course, 'behind', 0)[1]['lastcompleted'],
+            get_string('strftimedate', 'langconfig')
+        ), $export[1][5]);
+        foreach ($export as $row) {
+            $this->assertCount(6, $row);
+        }
+    }
+
+    public function test_export_rows_for_learners_who_are_not_behind(): void {
+        $this->setup_class();
+
+        $export = array_column(overview::export_rows($this->course, 'all', 0), null, 0);
+
+        // The exam date is shown as the day the learner picked, and no plan means no status.
+        $this->assertSame('1 March 2027', $export['Cat Cole'][2]);
+        $this->assertSame('On track', $export['Cat Cole'][3]);
+        $this->assertSame(['No plan yet', 'Not booked', '', '0%', ''], array_slice($export['Bob Brown'], 1));
+    }
+
+    public function test_export_rows_use_the_tutor_wording(): void {
+        $this->setup_class();
+        // Cat finishes everything, which a tutor reads as "All done" rather than the learner's cheer.
+        foreach (get_fast_modinfo($this->course, $this->learners['cat']->id)->get_cms() as $cm) {
+            (new \completion_info($this->course))->update_state($cm, COMPLETION_COMPLETE, $this->learners['cat']->id);
+        }
+
+        $export = array_column(overview::export_rows($this->course, 'all', 0), null, 0);
+
+        $this->assertSame('All done', $export['Cat Cole'][3]);
+    }
+
+    public function test_export_rows_respect_groups(): void {
+        [$course, $groupa, $groupb, $learners] = $this->setup_groups(SEPARATEGROUPS);
+        $this->login_teacher_in_group($course, $groupa, 'teacher');
+
+        // Group A only: the learner with no plan sorts before the one on track.
+        $this->assertSame(['a2 Learner', 'a1 Learner'], array_column(overview::export_rows($course, 'all', 0), 0));
+        $this->assertSame(['a2 Learner', 'a1 Learner'], array_column(
+            overview::export_rows($course, 'all', (int) $groupa->id),
+            0
+        ));
+        $this->assertSame([], overview::export_rows($course, 'all', (int) $groupb->id));
+    }
+
     public function test_plan_counts_agree_with_the_rows(): void {
         $this->setup_class();
         $rows = overview::rows($this->course, 'all', 0);

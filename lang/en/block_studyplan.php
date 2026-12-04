@@ -38,6 +38,7 @@ $string['catchup_replan'] = 'To catch up, re-plan from today.';
 $string['classoverview'] = 'Class overview';
 $string['createplan'] = 'Create my plan';
 $string['done'] = 'Done';
+$string['downloadoverview'] = 'Download the class overview as';
 $string['duration_h'] = '{$a}h';
 $string['duration_hm'] = '{$a->hours}h {$a->minutes}m';
 $string['duration_m'] = '{$a}m';

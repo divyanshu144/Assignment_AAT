@@ -16,6 +16,8 @@
 
 namespace block_studyplan\local;
 
+use block_studyplan\output\summary_exporter;
+
 /**
  * The tutor's class overview: one row per learner with how they are doing against their plan.
  *
@@ -80,6 +82,52 @@ final class overview {
         }
         usort($rows, [self::class, 'compare']);
         return $rows;
+    }
+
+    /**
+     * The column headings of the download, matching the overview table.
+     *
+     * @return string[]
+     */
+    public static function export_columns(): array {
+        return [
+            get_string('overview_col_learner', 'block_studyplan'),
+            get_string('overview_col_plan', 'block_studyplan'),
+            get_string('examdate', 'block_studyplan'),
+            get_string('overview_col_status', 'block_studyplan'),
+            get_string('overview_col_progress', 'block_studyplan'),
+            get_string('overview_col_lastcompleted', 'block_studyplan'),
+        ];
+    }
+
+    /**
+     * The overview as plain-text cells for a download: exactly the rows {@see self::rows()} gives.
+     *
+     * Status is the tutor's wording and is left empty for a learner with no plan, as on the page.
+     *
+     * @param \stdClass $course The course.
+     * @param string $filter One of self::FILTERS.
+     * @param int $groupid Group to export, 0 for all participants.
+     * @return string[][] One list per learner: name, plan, exam date, status, progress, last completed.
+     */
+    public static function export_rows(\stdClass $course, string $filter, int $groupid): array {
+        $context = \context_course::instance($course->id);
+        $dateformat = get_string('strftimedate', 'langconfig');
+        $export = [];
+        foreach (self::rows($course, $filter, $groupid) as $row) {
+            $export[] = [
+                $row['fullname'],
+                get_string($row['hasplan'] ? 'yes' : 'status_noplan', $row['hasplan'] ? 'moodle' : 'block_studyplan'),
+                // The exam date is midnight in the learner's timezone, so show the day they picked.
+                $row['examdate'] === null
+                    ? get_string('examnotbooked', 'block_studyplan')
+                    : userdate($row['examdate'], $dateformat, $row['timezone']),
+                $row['hasplan'] ? (new summary_exporter($row['summary'], $context, true))->status_text() : '',
+                get_string('overview_percent', 'block_studyplan', $row['percent']),
+                $row['lastcompleted'] === null ? '' : userdate($row['lastcompleted'], $dateformat),
+            ];
+        }
+        return $export;
     }
 
     /**

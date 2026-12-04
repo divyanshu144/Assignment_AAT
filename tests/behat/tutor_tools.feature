@@ -125,3 +125,15 @@ Feature: A tutor sets study times and sees how the class is doing
     Then I should see "Ben Learner"
     And I should see "behind" in the "Ben Learner" "table_row"
     And I should not see "Alice Learner"
+
+  Scenario: A tutor can download the class overview
+    Given the following "blocks" exist:
+      | blockname | contextlevel | reference | pagetypepattern | defaultregion |
+      | studyplan | Course       | C1        | course-view-*   | side-pre      |
+    And I am on the "Course 1" course page logged in as teacher1
+    When I click on "Class overview" "link" in the "My Study Plan" "block"
+    Then I should see "Download the class overview as"
+    And "Download the class overview as" "select" should exist
+    And "Download" "button" should exist
+    When I follow "No plan yet"
+    Then I should see "Download the class overview as"

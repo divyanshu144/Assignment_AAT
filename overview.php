@@ -42,6 +42,21 @@ require_capability('block/studyplan:viewreports', $context);
 // Reads (and remembers) the group picked in the menu; false when the course has no groups.
 $groupid = (int) groups_get_course_group($course, true);
 
+// A download sends the same rows the page would show, then stops before any page output.
+$download = optional_param('download', '', PARAM_ALPHA);
+if ($download !== '') {
+    $shortname = html_entity_decode(strip_tags(format_string($course->shortname, true, ['context' => $context])));
+    $filename = 'studyplan-overview-' . clean_filename($shortname) . '-'
+        . gmdate('Y-m-d', \core\di::get(\core\clock::class)->time());
+    \core\dataformat::download_data(
+        $filename,
+        $download,
+        overview::export_columns(),
+        overview::export_rows($course, $filter, $groupid)
+    );
+    exit;
+}
+
 $baseurl = new moodle_url('/blocks/studyplan/overview.php', ['courseid' => $courseid, 'filter' => $filter]);
 $url = new moodle_url($baseurl, $groupid ? ['group' => $groupid] : []);
 $coursename = format_string($course->fullname, true, ['context' => $context]);
@@ -55,5 +70,14 @@ $output = $PAGE->get_renderer('block_studyplan');
 echo $output->header();
 echo $output->heading(get_string('classoverview', 'block_studyplan'));
 groups_print_course_menu($course, $baseurl);
-echo $output->render(new overview_page($course, overview::rows($course, $filter, $groupid), $filter, $url));
+$rows = overview::rows($course, $filter, $groupid);
+echo $output->render(new overview_page($course, $rows, $filter, $url));
+if ($rows) {
+    echo $OUTPUT->download_dataformat_selector(
+        get_string('downloadoverview', 'block_studyplan'),
+        $baseurl->out_omit_querystring(),
+        'download',
+        $url->params()
+    );
+}
 echo $output->footer();
