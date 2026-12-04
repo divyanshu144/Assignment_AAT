@@ -66,3 +66,14 @@ Feature: A learner sees their study plans on the Dashboard
     And I turn editing mode on
     When I add the "My Study Plan" block
     Then I should see "This shows your study plans for courses you're studying." in the "My Study Plan" "block"
+
+  @javascript @accessibility
+  Scenario: The Dashboard block meets accessibility standards with a course row
+    Given the following "block_studyplan > plans" exist:
+      | course | user     | hours | weeksago |
+      | C1     | student1 | 5     | 2        |
+    And I log in as "student1"
+    And I turn editing mode on
+    When I add the "Study Plan" block
+    Then I should see "2 tasks behind" in the "My Study Plan" "block"
+    And the page should meet accessibility standards

@@ -245,3 +245,43 @@ Feature: A tutor sets study times and sees how the class is doing
     When I log out
     And I am on the "Course 1" course page logged in as student1
     Then I should see "On track" in the "My Study Plan" "block"
+
+  @javascript @accessibility
+  Scenario: The course page block meets accessibility standards for a tutor
+    Given the following "blocks" exist:
+      | blockname | contextlevel | reference | pagetypepattern | defaultregion |
+      | studyplan | Course       | C1        | course-view-*   | side-pre      |
+    And the following "block_studyplan > plans" exist:
+      | course | user     | hours | weeksago |
+      | C1     | student1 | 5     | 2        |
+    When I am on the "Course 1" course page logged in as teacher1
+    Then I should see "1 is behind" in the "My Study Plan" "block"
+    And the page should meet accessibility standards
+
+  @javascript @accessibility
+  Scenario: The study times page meets accessibility standards
+    Given the following "blocks" exist:
+      | blockname | contextlevel | reference | pagetypepattern | defaultregion |
+      | studyplan | Course       | C1        | course-view-*   | side-pre      |
+    And I am on the "Course 1" course page logged in as teacher1
+    When I click on "Set study times" "link" in the "My Study Plan" "block"
+    Then I should see "Study times" in the "h2" "css_element"
+    And the page should meet accessibility standards
+
+  @javascript @accessibility
+  Scenario: The class overview and message pages meet accessibility standards
+    Given the following "blocks" exist:
+      | blockname | contextlevel | reference | pagetypepattern | defaultregion |
+      | studyplan | Course       | C1        | course-view-*   | side-pre      |
+    And the following "block_studyplan > plans" exist:
+      | course | user     | hours | weeksago |
+      | C1     | student1 | 5     | 0        |
+      | C1     | student2 | 5     | 2        |
+    And I am on the "Course 1" course page logged in as teacher1
+    When I click on "Class overview" "link" in the "My Study Plan" "block"
+    Then I should see "Message learners who are behind (1)"
+    And I should see "Ben Learner" in the "Ben Learner" "table_row"
+    And the page should meet accessibility standards
+    When I follow "Message learners who are behind (1)"
+    Then I should see "This message will be sent to 1 learner."
+    And the page should meet accessibility standards

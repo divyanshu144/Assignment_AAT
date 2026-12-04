@@ -234,3 +234,40 @@ Feature: A learner makes a study plan and works through it
       | Send me a weekly reminder    | 1 |
     And I press "Create my plan"
     Then the field "Send me a weekly reminder" matches value "1"
+
+  @javascript @accessibility
+  Scenario: The course page block and the plan setup form meet accessibility standards for a learner with no plan
+    Given I am on the "Course 1" course page logged in as student1
+    Then I should see "Know exactly what to study each week until your exam." in the "My Study Plan" "block"
+    And the page should meet accessibility standards
+    When I click on "Create my plan" "link" in the "My Study Plan" "block"
+    Then I should see "Your plan settings" in the "h2" "css_element"
+    And the page should meet accessibility standards
+
+  @javascript @accessibility
+  Scenario: The course page block and the plan page meet accessibility standards for a learner with a plan
+    Given the following "block_studyplan > plans" exist:
+      | course | user     | hours |
+      | C1     | student1 | 5     |
+    And I am on the "Course 1" course page logged in as student1
+    Then I should see "On track" in the "My Study Plan" "block"
+    And the page should meet accessibility standards
+    When I click on "Open my full plan" "link" in the "My Study Plan" "block"
+    Then I should see "Week by week"
+    And "Print my plan" "button" should be visible
+    And I should see "Weekly reminder" in the "h2#studyplan-reminder-heading" "css_element"
+    And the page should meet accessibility standards
+
+  @javascript @accessibility
+  Scenario: The course page block and the plan page meet accessibility standards for a learner who is behind
+    Given the following "block_studyplan > plans" exist:
+      | course | user     | hours | weeksago |
+      | C1     | student1 | 5     | 2        |
+    And I am on the "Course 1" course page logged in as student1
+    Then I should see "To catch up, re-plan from today." in the "My Study Plan" "block"
+    And "Re-plan from today" "button" should be visible
+    And the page should meet accessibility standards
+    When I click on "Open my full plan" "link" in the "My Study Plan" "block"
+    Then I should see "To catch up, re-plan from today."
+    And "Re-plan from today" "button" should be visible
+    And the page should meet accessibility standards
