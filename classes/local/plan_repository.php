@@ -42,6 +42,8 @@ class plan_repository {
      * Create or update a plan and replace all its items, in one transaction.
      *
      * Items are inserted in the iteration order of $weeks, so callers should pass course order.
+     * The weekly reminder fields belong to the learner's reminder choice, not to the plan's schedule:
+     * updating an existing plan never touches them.
      *
      * @param int $userid The learner.
      * @param int $courseid The course.
@@ -50,6 +52,7 @@ class plan_repository {
      * @param int $startdate Start of week 1.
      * @param int[] $weeks Planned week number keyed by cmid.
      * @param int[] $minutes Minutes snapshot keyed by cmid.
+     * @param bool $remindweekly Whether to send a weekly reminder. Only used when the plan is created.
      * @return int The plan id.
      */
     public function save(
@@ -59,7 +62,8 @@ class plan_repository {
         int $minutesperweek,
         int $startdate,
         array $weeks,
-        array $minutes
+        array $minutes,
+        bool $remindweekly = false
     ): int {
         global $DB;
 
@@ -68,12 +72,14 @@ class plan_repository {
 
         $plan = $this->get($userid, $courseid);
         if ($plan) {
-            $plan->examdate = $examdate;
-            $plan->minutesperweek = $minutesperweek;
-            $plan->startdate = $startdate;
-            $plan->timemodified = $now;
-            $DB->update_record('block_studyplan_plan', $plan);
             $planid = (int) $plan->id;
+            $DB->update_record('block_studyplan_plan', (object) [
+                'id' => $planid,
+                'examdate' => $examdate,
+                'minutesperweek' => $minutesperweek,
+                'startdate' => $startdate,
+                'timemodified' => $now,
+            ]);
             $DB->delete_records('block_studyplan_item', ['planid' => $planid]);
         } else {
             $planid = (int) $DB->insert_record('block_studyplan_plan', (object) [
@@ -82,6 +88,8 @@ class plan_repository {
                 'examdate' => $examdate,
                 'minutesperweek' => $minutesperweek,
                 'startdate' => $startdate,
+                'remindweekly' => (int) $remindweekly,
+                'lastreminded' => 0,
                 'timecreated' => $now,
                 'timemodified' => $now,
             ]);
@@ -102,6 +110,31 @@ class plan_repository {
 
         $transaction->allow_commit();
         return $planid;
+    }
+
+    /**
+     * Turn a learner's weekly reminder on or off, leaving the plan itself as it is.
+     *
+     * @param int $userid The learner.
+     * @param int $courseid The course.
+     * @param bool $on Whether they want the reminder.
+     */
+    public function set_reminder(int $userid, int $courseid, bool $on): void {
+        global $DB;
+
+        $DB->set_field('block_studyplan_plan', 'remindweekly', (int) $on, ['userid' => $userid, 'courseid' => $courseid]);
+    }
+
+    /**
+     * Record that a plan's weekly reminder has been sent.
+     *
+     * @param int $planid The plan.
+     * @param int $time When it was sent.
+     */
+    public function mark_reminded(int $planid, int $time): void {
+        global $DB;
+
+        $DB->set_field('block_studyplan_plan', 'lastreminded', $time, ['id' => $planid]);
     }
 
     /**

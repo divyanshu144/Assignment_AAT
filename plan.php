@@ -60,6 +60,16 @@ if (optional_param('action', '', PARAM_ALPHA) === 'replan') {
     redirect($url);
 }
 
+// Turn the weekly reminder on or off. It is its own control because saving the settings re-plans.
+if (optional_param('action', '', PARAM_ALPHA) === 'reminder') {
+    require_sesskey();
+    if ($existing) {
+        (new plan_repository())->set_reminder($USER->id, $courseid, optional_param('remindweekly', 0, PARAM_BOOL));
+        redirect($url, get_string('remindersaved', 'block_studyplan'), null, \core\output\notification::NOTIFY_SUCCESS);
+    }
+    redirect($url);
+}
+
 $defaulthours = $existing ? $existing->minutesperweek / 60 : ($service->suggested_hours() ?? 5);
 $form = new settings_form($url, [
     'courseid' => $courseid,
@@ -78,7 +88,7 @@ if ($existing) {
 if ($data = $form->get_data()) {
     $examdate = empty($data->nodate) ? (int) $data->examdate : null;
     $minutes = (int) round($data->hours * 60);
-    $service->create_or_replan($USER->id, $examdate, $minutes);
+    $service->create_or_replan($USER->id, $examdate, $minutes, !$existing && !empty($data->remindweekly));
     if ($existing) {
         redirect($url, get_string('planrebuilt', 'block_studyplan'), null, \core\output\notification::NOTIFY_SUCCESS);
     }
@@ -87,5 +97,10 @@ if ($data = $form->get_data()) {
 
 $output = $PAGE->get_renderer('block_studyplan');
 echo $output->header();
-echo $output->render(new plan_page($course, $service->summary($USER->id), $form->render()));
+echo $output->render(new plan_page(
+    $course,
+    $service->summary($USER->id),
+    $form->render(),
+    (bool) ($existing->remindweekly ?? false)
+));
 echo $output->footer();

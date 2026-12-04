@@ -55,6 +55,49 @@ final class repositories_test extends \advanced_testcase {
         $this->assertNull($repo->get(2, 3)->examdate);
     }
 
+    public function test_reminder_is_off_by_default_and_can_be_set_on_creation(): void {
+        $this->resetAfterTest();
+        $repo = new plan_repository();
+
+        $repo->save(2, 3, null, 300, 1700000000, [10 => 1], [10 => 25]);
+        $repo->save(4, 3, null, 300, 1700000000, [10 => 1], [10 => 25], true);
+
+        $this->assertEquals(0, $repo->get(2, 3)->remindweekly);
+        $this->assertEquals(0, $repo->get(2, 3)->lastreminded);
+        $this->assertEquals(1, $repo->get(4, 3)->remindweekly);
+    }
+
+    public function test_set_reminder_and_mark_reminded(): void {
+        $this->resetAfterTest();
+        $repo = new plan_repository();
+        $planid = $repo->save(2, 3, null, 300, 1700000000, [10 => 1], [10 => 25]);
+
+        $repo->set_reminder(2, 3, true);
+        $repo->mark_reminded($planid, 1800000000);
+        $plan = $repo->get(2, 3);
+        $this->assertEquals(1, $plan->remindweekly);
+        $this->assertEquals(1800000000, $plan->lastreminded);
+
+        $repo->set_reminder(2, 3, false);
+        $this->assertEquals(0, $repo->get(2, 3)->remindweekly);
+        $this->assertEquals(1800000000, $repo->get(2, 3)->lastreminded);
+    }
+
+    public function test_save_over_an_existing_plan_keeps_the_reminder_fields(): void {
+        $this->resetAfterTest();
+        $repo = new plan_repository();
+        $planid = $repo->save(2, 3, null, 300, 1700000000, [10 => 1], [10 => 25], true);
+        $repo->mark_reminded($planid, 1800000000);
+
+        // A re-plan, even one that says "no reminder", leaves both fields alone.
+        $repo->save(2, 3, null, 600, 1700100000, [10 => 1], [10 => 25], false);
+
+        $plan = $repo->get(2, 3);
+        $this->assertEquals(1, $plan->remindweekly);
+        $this->assertEquals(1800000000, $plan->lastreminded);
+        $this->assertEquals(600, $plan->minutesperweek);
+    }
+
     public function test_save_replaces_items(): void {
         global $DB;
         $this->resetAfterTest();

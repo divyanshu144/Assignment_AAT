@@ -51,6 +51,8 @@ class provider implements
             'examdate' => 'privacy:metadata:block_studyplan_plan:examdate',
             'minutesperweek' => 'privacy:metadata:block_studyplan_plan:minutesperweek',
             'startdate' => 'privacy:metadata:block_studyplan_plan:startdate',
+            'remindweekly' => 'privacy:metadata:block_studyplan_plan:remindweekly',
+            'lastreminded' => 'privacy:metadata:block_studyplan_plan:lastreminded',
             'timecreated' => 'privacy:metadata:block_studyplan_plan:timecreated',
             'timemodified' => 'privacy:metadata:block_studyplan_plan:timemodified',
         ], 'privacy:metadata:block_studyplan_plan');
@@ -155,6 +157,8 @@ class provider implements
                     'examdate' => $plan->examdate === null ? null : transform::date((int) $plan->examdate),
                     'hoursperweek' => $plan->minutesperweek / 60,
                     'startdate' => transform::datetime((int) $plan->startdate),
+                    'remindweekly' => transform::yesno((bool) $plan->remindweekly),
+                    'lastreminded' => $plan->lastreminded ? transform::datetime((int) $plan->lastreminded) : null,
                     'timecreated' => transform::datetime((int) $plan->timecreated),
                     'timemodified' => transform::datetime((int) $plan->timemodified),
                     'items' => $items,

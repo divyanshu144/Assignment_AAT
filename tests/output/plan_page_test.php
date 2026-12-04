@@ -97,6 +97,24 @@ final class plan_page_test extends \advanced_testcase {
         $this->assertFalse($data->canreplan);
     }
 
+    public function test_export_has_the_reminder_control_for_a_learner_with_a_plan(): void {
+        global $PAGE;
+        [$course, $student, $service] = $this->setup_course();
+
+        $nothing = $this->export($course, $student, $service);
+        $this->assertFalse($nothing->canremind);
+
+        $service->create_or_replan($student->id, null, 300);
+        foreach ([false, true] as $on) {
+            $page = new plan_page($course, $service->summary($student->id), '', $on);
+            $PAGE->set_url('/blocks/studyplan/plan.php');
+            $data = $page->export_for_template($PAGE->get_renderer('block_studyplan'));
+            $this->assertTrue($data->canremind);
+            $this->assertSame($on, $data->remindweekly);
+            $this->assertSame('reminder', $data->reminderaction);
+        }
+    }
+
     public function test_readiness_when_exam_is_too_soon(): void {
         [$course, $student, $service] = $this->setup_course();
         for ($i = 0; $i < 6; $i++) {

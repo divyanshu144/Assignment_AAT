@@ -36,9 +36,11 @@
     * hasnewactivities, newactivities - Activities added to the course after the plan was made
     * formhtml - The rendered settings form, which has no heading of its own: the template gives it an h2
     * canreplan, replanaction, actionurl, courseid, sesskey - The re-plan button's form
+    * canremind, remindweekly, reminderaction - The weekly reminder form (learners with a plan): a checkbox with its
+      own Save button that only changes the reminder, never the plan
     * printheader - Shown only on paper: learner, course, exam, hours, printedon
 
-    Anything that makes no sense on paper (the Print button, the settings form) is inside an element with the
+    Anything that makes no sense on paper (the Print button, the settings form, the reminder form) is inside an element with the
     block-studyplan-noprint or block-studyplan-settings class, which styles.css hides when printing. The print
     script (amd/src/print.js) shows and binds the Print button (it is hidden until the script runs, since it
     needs JavaScript) and opens every week for the printout. The course name is formatted HTML, so it is
@@ -85,6 +87,9 @@
         "formhtml": "<form></form>",
         "canreplan": true,
         "replanaction": "replan",
+        "canremind": true,
+        "remindweekly": false,
+        "reminderaction": "reminder",
         "actionurl": "https://example.com/blocks/studyplan/plan.php",
         "courseid": 2,
         "sesskey": "abc123",
@@ -178,6 +183,22 @@
         </form>
         {{/canreplan}}
     </section>
+    {{#canremind}}
+    <section class="mb-4 block-studyplan-noprint" aria-labelledby="studyplan-reminder-heading">
+        <h2 id="studyplan-reminder-heading" class="h4">{{#str}} reminderheading, block_studyplan {{/str}}</h2>
+        <form method="post" action="{{actionurl}}">
+            <input type="hidden" name="courseid" value="{{courseid}}">
+            <input type="hidden" name="action" value="{{reminderaction}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <div class="form-check mb-2">
+                <input type="checkbox" class="form-check-input" id="studyplan-remindweekly" name="remindweekly" value="1"{{#remindweekly}} checked{{/remindweekly}} aria-describedby="studyplan-reminder-help">
+                <label class="form-check-label" for="studyplan-remindweekly">{{#str}} reminderchoice, block_studyplan {{/str}}</label>
+            </div>
+            <p class="text-muted" id="studyplan-reminder-help">{{#str}} reminderhelp, block_studyplan {{/str}}</p>
+            <button type="submit" class="btn btn-secondary">{{#str}} remindersave, block_studyplan {{/str}}</button>
+        </form>
+    </section>
+    {{/canremind}}
     {{#hasplan}}
         <div class="visually-hidden" aria-live="polite" data-region="studyplan-live"></div>
     {{/hasplan}}

@@ -51,6 +51,15 @@ final class settings_form_test extends \advanced_testcase {
         return (new \DateTimeImmutable($date . ' 00:00', new \DateTimeZone('Europe/London')))->getTimestamp();
     }
 
+    public function test_reminder_checkbox_is_only_on_the_create_form(): void {
+        $form = $this->make_form();
+        $this->assertStringContainsString('name="remindweekly"', $form->render());
+        $this->assertStringContainsString('Send me a weekly reminder', $form->render());
+
+        $withplan = new settings_form('/blocks/studyplan/plan.php', ['courseid' => 2, 'defaulthours' => 5.0, 'haveplan' => true]);
+        $this->assertStringNotContainsString('remindweekly', $withplan->render());
+    }
+
     public function test_validation_rejects_past_exam(): void {
         $form = $this->make_form();
 

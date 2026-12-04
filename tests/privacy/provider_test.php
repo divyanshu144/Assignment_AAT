@@ -162,6 +162,8 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         $byname = array_combine($names, $items);
         $this->assertArrayHasKey('userid', $byname['block_studyplan_plan']->get_privacy_fields());
         $this->assertArrayHasKey('examdate', $byname['block_studyplan_plan']->get_privacy_fields());
+        $this->assertArrayHasKey('remindweekly', $byname['block_studyplan_plan']->get_privacy_fields());
+        $this->assertArrayHasKey('lastreminded', $byname['block_studyplan_plan']->get_privacy_fields());
         $this->assertArrayHasKey('usermodified', $byname['block_studyplan_times']->get_privacy_fields());
     }
 
@@ -233,6 +235,29 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         $this->assertEquals(40, $times->times[0]['minutes']);
         $this->assertEquals('Page two', $times->times[1]['activity']);
         $this->assertEquals(10, $times->times[1]['minutes']);
+    }
+
+    /**
+     * The weekly reminder choice and when it was last sent are part of the export.
+     */
+    public function test_export_user_data_includes_the_weekly_reminder(): void {
+        $this->setup_data();
+        $ctx1 = \context_course::instance($this->course1->id);
+        $plans = new plan_repository();
+        $plans->set_reminder($this->learner1->id, $this->course1->id, true);
+        $plans->mark_reminded((int) $plans->get($this->learner1->id, $this->course1->id)->id, 1800000000);
+        $base = [get_string('pluginname', 'block_studyplan')];
+
+        $this->export_context_data_for_user($this->learner1->id, $ctx1, 'block_studyplan');
+        $data = writer::with_context($ctx1)->get_data($base);
+        $this->assertEquals(transform::yesno(true), $data->remindweekly);
+        $this->assertEquals(transform::datetime(1800000000), $data->lastreminded);
+
+        writer::reset();
+        $this->export_context_data_for_user($this->learner2->id, $ctx1, 'block_studyplan');
+        $data = writer::with_context($ctx1)->get_data($base);
+        $this->assertEquals(transform::yesno(false), $data->remindweekly);
+        $this->assertNull($data->lastreminded);
     }
 
     /**

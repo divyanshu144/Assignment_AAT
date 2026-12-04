@@ -97,6 +97,20 @@ final class plan_service_test extends \advanced_testcase {
         $this->assertSame([], $summary->upnext);
     }
 
+    public function test_reminder_choice_is_stored_on_creation_and_kept_on_replan(): void {
+        [$course, $student] = $this->setup_course();
+        $this->add_module('page', $course);
+        $service = new plan_service($course);
+        $repo = new plan_repository();
+
+        $service->create_or_replan((int) $student->id, null, 300, true);
+        $this->assertEquals(1, $repo->get($student->id, $course->id)->remindweekly);
+
+        // A re-plan never changes it, whatever the caller passes.
+        $service->create_or_replan((int) $student->id, null, 300, false);
+        $this->assertEquals(1, $repo->get($student->id, $course->id)->remindweekly);
+    }
+
     public function test_create_plan_and_summary_ontrack(): void {
         [$course, $student] = $this->setup_course();
         $pages = [];

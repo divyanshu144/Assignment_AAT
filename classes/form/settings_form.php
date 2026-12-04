@@ -24,7 +24,8 @@ require_once($CFG->libdir . '/formslib.php');
  * The form where a learner sets their exam date and weekly study time.
  *
  * Custom data: courseid (int), defaulthours (float, the hours shown when there is nothing saved yet),
- * haveplan (bool, whether the learner already has a plan, which changes the button label) and optionally
+ * haveplan (bool, whether the learner already has a plan, which changes the button label and removes the
+ * weekly reminder box, as that has its own control on the plan page) and optionally
  * examdate (int, the exam date already saved, so the date picker can still show it when it is in a past year).
  *
  * @package    block_studyplan
@@ -68,6 +69,11 @@ class settings_form extends \moodleform {
         $mform->setType('hours', PARAM_LOCALISEDFLOAT);
         $mform->setDefault('hours', format_float((float) ($this->_customdata['defaulthours'] ?? 5), -1));
         $mform->addRule('hours', null, 'required', null, 'client');
+
+        if (empty($this->_customdata['haveplan'])) {
+            // Only when making a plan: afterwards the reminder has its own control, because saving this form re-plans.
+            $mform->addElement('advcheckbox', 'remindweekly', '', get_string('reminderchoice', 'block_studyplan'));
+        }
 
         $mform->addElement('static', 'settingshelp', '', get_string('settingshelp', 'block_studyplan'));
         $mform->addElement('static', 'transparency', '', get_string('transparency', 'block_studyplan'));

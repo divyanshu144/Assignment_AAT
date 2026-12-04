@@ -35,17 +35,22 @@ class plan_page implements \renderable, \templatable {
     /** @var string The settings form, already rendered. */
     private string $formhtml;
 
+    /** @var bool Whether the learner has asked for the weekly reminder. */
+    private bool $remindweekly;
+
     /**
      * Constructor.
      *
      * @param \stdClass $course The course.
      * @param summary $summary The learner's summary.
      * @param string $formhtml The settings form, already rendered.
+     * @param bool $remindweekly Whether the learner has asked for the weekly reminder.
      */
-    public function __construct(\stdClass $course, summary $summary, string $formhtml) {
+    public function __construct(\stdClass $course, summary $summary, string $formhtml, bool $remindweekly = false) {
         $this->course = $course;
         $this->summary = $summary;
         $this->formhtml = $formhtml;
+        $this->remindweekly = $remindweekly;
     }
 
     /**
@@ -89,6 +94,9 @@ class plan_page implements \renderable, \templatable {
         $data->formhtml = $this->formhtml;
         $data->canreplan = $summary->hasplan;
         $data->replanaction = 'replan';
+        $data->canremind = $summary->hasplan;
+        $data->remindweekly = $this->remindweekly;
+        $data->reminderaction = 'reminder';
         $data->actionurl = (new \moodle_url('/blocks/studyplan/plan.php'))->out(false);
         $data->courseid = (int) $this->course->id;
         $data->sesskey = sesskey();

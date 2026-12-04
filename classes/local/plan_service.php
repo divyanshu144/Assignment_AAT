@@ -54,8 +54,10 @@ class plan_service {
      * @param int $userid The learner.
      * @param int|null $examdate Exam date, or null when not booked.
      * @param int $minutesperweek Study minutes per week.
+     * @param bool $remindweekly Whether to send the weekly reminder. Only used when the learner has no plan yet;
+     *                           a re-plan never changes the reminder choice.
      */
-    public function create_or_replan(int $userid, ?int $examdate, int $minutesperweek): void {
+    public function create_or_replan(int $userid, ?int $examdate, int $minutesperweek, bool $remindweekly = false): void {
         $now = $this->now();
         $items = [];
         $minutes = [];
@@ -67,7 +69,16 @@ class plan_service {
             $minutes[$activity->cmid] = $activity->minutes;
         }
         $weeks = planner::build($items, $minutesperweek, $now, $this->timezone($userid));
-        $this->plans->save($userid, (int) $this->course->id, $examdate, $minutesperweek, $now, $weeks, $minutes);
+        $this->plans->save(
+            $userid,
+            (int) $this->course->id,
+            $examdate,
+            $minutesperweek,
+            $now,
+            $weeks,
+            $minutes,
+            $remindweekly
+        );
     }
 
     /**

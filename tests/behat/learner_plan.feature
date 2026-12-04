@@ -205,3 +205,32 @@ Feature: A learner makes a study plan and works through it
     And I click on "Open my full plan" "link" in the "My Study Plan" "block"
     Then "Print my plan" "button" should be visible
     And I should not see "Printed on"
+
+  Scenario: A learner turns the weekly reminder on and off without re-planning
+    Given the following "block_studyplan > plans" exist:
+      | course | user     | hours | weeksago |
+      | C1     | student1 | 5     | 2        |
+    And I am on the "Course 1" course page logged in as student1
+    When I click on "Open my full plan" "link" in the "My Study Plan" "block"
+    Then I should see "Weekly reminder" in the "h2#studyplan-reminder-heading" "css_element"
+    And the field "Send me a weekly reminder" matches value "0"
+    When I set the field "Send me a weekly reminder" to "1"
+    And I press "Save reminder"
+    Then I should see "Your weekly reminder setting has been saved."
+    And the field "Send me a weekly reminder" matches value "1"
+    And I should see "4 tasks behind" in the "[data-region='studyplan-status']" "css_element"
+    And I should not see "Your plan has been rebuilt from today."
+    When I set the field "Send me a weekly reminder" to "0"
+    And I press "Save reminder"
+    Then the field "Send me a weekly reminder" matches value "0"
+    And I should see "4 tasks behind" in the "[data-region='studyplan-status']" "css_element"
+
+  Scenario: A learner can ask for the weekly reminder when making their plan
+    Given I am on the "Course 1" course page logged in as student1
+    When I click on "Create my plan" "link" in the "My Study Plan" "block"
+    And I set the following fields to these values:
+      | I haven't booked my exam yet | 1 |
+      | Hours per week               | 5 |
+      | Send me a weekly reminder    | 1 |
+    And I press "Create my plan"
+    Then the field "Send me a weekly reminder" matches value "1"
