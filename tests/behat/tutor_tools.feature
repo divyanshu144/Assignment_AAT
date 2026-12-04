@@ -1,0 +1,121 @@
+@block @block_studyplan
+Feature: A tutor sets study times and sees how the class is doing
+  In order to give learners realistic plans and spot who needs help
+  As a tutor
+  I need to set study times and see each learner's progress
+
+  Background:
+    Given the following "courses" exist:
+      | fullname | shortname | enablecompletion |
+      | Course 1 | C1        | 1                |
+    And the following "users" exist:
+      | username | firstname | lastname | email                |
+      | teacher1 | Tessa     | Tutor    | teacher1@example.com |
+      | student1 | Alice     | Learner  | student1@example.com |
+      | student2 | Ben       | Learner  | student2@example.com |
+      | student3 | Cara      | Learner  | student3@example.com |
+    And the following "course enrolments" exist:
+      | user     | course | role           |
+      | teacher1 | C1     | editingteacher |
+      | student1 | C1     | student        |
+      | student2 | C1     | student        |
+      | student3 | C1     | student        |
+    And the following "activities" exist:
+      | activity | course | name    | idnumber | completion |
+      | page     | C1     | Notes 1 | page1    | 1          |
+      | page     | C1     | Notes 2 | page2    | 1          |
+      | page     | C1     | Notes 3 | page3    | 1          |
+      | url      | C1     | Link 1  | url1     | 1          |
+
+  Scenario: A tutor adds the block and sees the class tools
+    Given I am on the "Course 1" course page logged in as teacher1
+    And I turn editing mode on
+    When I add the "My Study Plan" block
+    Then I should see "Class overview" in the "My Study Plan" "block"
+    And I should see "Set study times" in the "My Study Plan" "block"
+    And I should see "0 learners have a plan" in the "My Study Plan" "block"
+
+  Scenario: A tutor sets every page to 25 minutes with Apply to all
+    Given the following "blocks" exist:
+      | blockname | contextlevel | reference | pagetypepattern | defaultregion |
+      | studyplan | Course       | C1        | course-view-*   | side-pre      |
+    And I am on the "Course 1" course page logged in as teacher1
+    When I click on "Set study times" "link" in the "My Study Plan" "block"
+    Then I should see "This replaces any study times already set for activities of this type."
+    And the "placeholder" attribute of "Notes 1 (Page)" "field" should contain "20"
+    When I set the following fields to these values:
+      | Activity type            | Page (3) |
+      | Minutes for each activity | 25       |
+    And I press "Apply to all"
+    Then I should see "Set 25 minutes for 3 activities."
+    And the field "Notes 1 (Page)" matches value "25"
+    And the field "Notes 2 (Page)" matches value "25"
+    And the field "Notes 3 (Page)" matches value "25"
+    And the field "Link 1 (URL)" matches value ""
+
+  Scenario: A tutor sets one activity, clears another and leaves a third out
+    Given the following "blocks" exist:
+      | blockname | contextlevel | reference | pagetypepattern | defaultregion |
+      | studyplan | Course       | C1        | course-view-*   | side-pre      |
+    And I am on the "Course 1" course page logged in as teacher1
+    And I click on "Set study times" "link" in the "My Study Plan" "block"
+    And I set the following fields to these values:
+      | Activity type            | Page (3) |
+      | Minutes for each activity | 25       |
+    And I press "Apply to all"
+    When I set the following fields to these values:
+      | Notes 1 (Page) | 40 |
+      | Notes 2 (Page) |    |
+      | Notes 3 (Page) | 0  |
+      | Link 1 (URL)   | 5  |
+    And I press "Save changes"
+    Then I should see "Study times saved."
+    And the field "Notes 1 (Page)" matches value "40"
+    And the field "Notes 2 (Page)" matches value ""
+    And the field "Notes 3 (Page)" matches value "0"
+    And the field "Link 1 (URL)" matches value "5"
+
+  Scenario: A tutor cannot save a study time that is not a whole number of minutes
+    Given the following "blocks" exist:
+      | blockname | contextlevel | reference | pagetypepattern | defaultregion |
+      | studyplan | Course       | C1        | course-view-*   | side-pre      |
+    And I am on the "Course 1" course page logged in as teacher1
+    And I click on "Set study times" "link" in the "My Study Plan" "block"
+    When I set the field "Notes 1 (Page)" to "abc"
+    And I press "Save changes"
+    Then I should see "Enter a whole number of minutes from 0 to"
+    And I should not see "Study times saved."
+
+  Scenario: A tutor filters the class overview to learners with no plan
+    Given the following "blocks" exist:
+      | blockname | contextlevel | reference | pagetypepattern | defaultregion |
+      | studyplan | Course       | C1        | course-view-*   | side-pre      |
+    And the following "block_studyplan > plans" exist:
+      | course | user     | hours |
+      | C1     | student1 | 5     |
+    And I am on the "Course 1" course page logged in as teacher1
+    When I click on "Class overview" "link" in the "My Study Plan" "block"
+    Then I should see "Yes" in the "Alice Learner" "table_row"
+    And I should see "On track" in the "Alice Learner" "table_row"
+    And I should see "No plan yet" in the "Ben Learner" "table_row"
+    When I follow "No plan yet"
+    Then I should see "Ben Learner"
+    And I should see "Cara Learner"
+    And I should not see "Alice Learner"
+
+  Scenario: A tutor sees a learner who is behind in the overview
+    Given the following "blocks" exist:
+      | blockname | contextlevel | reference | pagetypepattern | defaultregion |
+      | studyplan | Course       | C1        | course-view-*   | side-pre      |
+    And the following "block_studyplan > plans" exist:
+      | course | user     | hours | weeksago |
+      | C1     | student1 | 5     | 0        |
+      | C1     | student2 | 5     | 2        |
+    And I am on the "Course 1" course page logged in as teacher1
+    Then I should see "2 learners have a plan" in the "My Study Plan" "block"
+    And I should see "1 is behind" in the "My Study Plan" "block"
+    When I click on "Class overview" "link" in the "My Study Plan" "block"
+    And I follow "Behind"
+    Then I should see "Ben Learner"
+    And I should see "behind" in the "Ben Learner" "table_row"
+    And I should not see "Alice Learner"

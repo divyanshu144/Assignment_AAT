@@ -1,0 +1,89 @@
+@block @block_studyplan
+Feature: A learner makes a study plan and works through it
+  In order to know what to study each week
+  As a learner
+  I need a plan built from my course activities that I can tick off
+
+  Background:
+    Given the following "courses" exist:
+      | fullname | shortname | enablecompletion |
+      | Course 1 | C1        | 1                |
+    And the following "users" exist:
+      | username | firstname | lastname | email                |
+      | student1 | Alice     | Learner  | student1@example.com |
+    And the following "course enrolments" exist:
+      | user     | course | role    |
+      | student1 | C1     | student |
+    And the following "activities" exist:
+      | activity | course | name    | idnumber | completion |
+      | page     | C1     | Notes 1 | page1    | 1          |
+      | page     | C1     | Notes 2 | page2    | 1          |
+      | page     | C1     | Notes 3 | page3    | 1          |
+      | page     | C1     | Notes 4 | page4    | 1          |
+    And the following "blocks" exist:
+      | blockname | contextlevel | reference | pagetypepattern | defaultregion |
+      | studyplan | Course       | C1        | course-view-*   | side-pre      |
+
+  Scenario: A learner creates a plan and sees what is up next
+    Given I am on the "Course 1" course page logged in as student1
+    Then I should see "Know exactly what to study each week until your exam." in the "My Study Plan" "block"
+    When I click on "Create my plan" "link" in the "My Study Plan" "block"
+    And I set the following fields to these values:
+      | I haven't booked my exam yet | 1 |
+      | Hours per week               | 5 |
+    And I press "Create my plan"
+    Then I should see "Your study plan"
+    And I should see "Week by week"
+    When I am on "Course 1" course homepage
+    Then I should see "On track" in the "My Study Plan" "block"
+    And I should see "Up next" in the "My Study Plan" "block"
+    And "Mark Notes 1 as done" "checkbox" should exist in the "My Study Plan" "block"
+    And "Mark Notes 2 as done" "checkbox" should exist in the "My Study Plan" "block"
+    And "Mark Notes 3 as done" "checkbox" should exist in the "My Study Plan" "block"
+    And "Mark Notes 4 as done" "checkbox" should not exist in the "My Study Plan" "block"
+
+  Scenario: A learner creates a plan with an exam date
+    Given I am on the "Course 1" course page logged in as student1
+    When I click on "Create my plan" "link" in the "My Study Plan" "block"
+    And I set the following fields to these values:
+      | examdate[day]   | 15              |
+      | examdate[month] | June            |
+      | examdate[year]  | ##next year##%Y## |
+      | Hours per week  | 6.5             |
+    And I press "Create my plan"
+    Then I should see "Your exam is on"
+    When I am on "Course 1" course homepage
+    Then I should see "Exam in" in the "My Study Plan" "block"
+
+  Scenario: A learner needs a valid exam date and weekly hours
+    Given I am on the "Course 1" course page logged in as student1
+    When I click on "Create my plan" "link" in the "My Study Plan" "block"
+    And I set the following fields to these values:
+      | I haven't booked my exam yet | 1  |
+      | Hours per week               | 99 |
+    And I press "Create my plan"
+    Then I should see "Enter a number of hours from 1 to 40"
+    And I should not see "Your study plan"
+
+  @javascript
+  Scenario: A learner ticks an item in the block and Moodle records it as done
+    Given the following "block_studyplan > plans" exist:
+      | course | user     | hours |
+      | C1     | student1 | 5     |
+    And I am on the "Course 1" course page logged in as student1
+    When I click on "Mark Notes 1 as done" "checkbox" in the "My Study Plan" "block"
+    Then I should see "Marked Notes 1 as done." in the "[data-region='studyplan-live']" "css_element"
+    And the field "Mark Notes 1 as done" matches value "1"
+    When I am on "Course 1" course homepage
+    Then the manual completion button of "Notes 1" is displayed as "Done"
+
+  Scenario: A learner re-plans from today and stays on the plan page
+    Given the following "block_studyplan > plans" exist:
+      | course | user     | hours |
+      | C1     | student1 | 5     |
+    And I am on the "Course 1" course page logged in as student1
+    When I click on "Open my full plan" "link" in the "My Study Plan" "block"
+    And I press "Re-plan from today"
+    Then I should see "Your plan has been rebuilt from today."
+    And I should see "Week by week"
+    And I should see "Notes 1"
