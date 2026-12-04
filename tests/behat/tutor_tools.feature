@@ -137,3 +137,37 @@ Feature: A tutor sets study times and sees how the class is doing
     And "Download" "button" should exist
     When I follow "No plan yet"
     Then I should see "Download the class overview as"
+
+  Scenario: A tutor messages the learners who are behind
+    Given the following "blocks" exist:
+      | blockname | contextlevel | reference | pagetypepattern | defaultregion |
+      | studyplan | Course       | C1        | course-view-*   | side-pre      |
+    And the following "block_studyplan > plans" exist:
+      | course | user     | hours | weeksago |
+      | C1     | student1 | 5     | 0        |
+      | C1     | student2 | 5     | 2        |
+    And I am on the "Course 1" course page logged in as teacher1
+    When I click on "Class overview" "link" in the "My Study Plan" "block"
+    And I follow "Message learners who are behind (1)"
+    Then I should see "Message learners who are behind" in the "h2" "css_element"
+    And I should see "This message will be sent to 1 learners"
+    And I should see "Ben Learner" in the "#fitem_id_recipients" "css_element"
+    And I should not see "Alice Learner"
+    When I press "Send message"
+    Then I should see "Write a message to send."
+    When I set the field "Your message" to "Please try to catch up on the notes this week."
+    And I press "Send message"
+    Then I should see "Message sent to 1 learners."
+    And I should see "Class overview" in the "h2" "css_element"
+
+  Scenario: A tutor is not offered a message when nobody is behind
+    Given the following "blocks" exist:
+      | blockname | contextlevel | reference | pagetypepattern | defaultregion |
+      | studyplan | Course       | C1        | course-view-*   | side-pre      |
+    And the following "block_studyplan > plans" exist:
+      | course | user     | hours | weeksago |
+      | C1     | student1 | 5     | 0        |
+    And I am on the "Course 1" course page logged in as teacher1
+    When I click on "Class overview" "link" in the "My Study Plan" "block"
+    Then I should see "Alice Learner"
+    And I should not see "Message learners who are behind"

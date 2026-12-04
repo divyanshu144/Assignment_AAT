@@ -26,6 +26,7 @@
     * hasrows, rows - Each: fullname, profileurl, hasplan, plan, examdate, statustext, statusclass,
       progress, hascompleted, lastcompleted, messageurl
     * hasmessaging - Whether to show the message links
+    * hasmessagelink, messagelinkurl, messagelinklabel - The link to message everyone who is behind
 
     Example context (json):
     {
@@ -35,6 +36,9 @@
             {"label": "No plan yet", "url": "https://example.com/blocks/studyplan/overview.php?courseid=2&filter=noplan", "current": false}
         ],
         "hasmessaging": true,
+        "hasmessagelink": true,
+        "messagelinkurl": "https://example.com/blocks/studyplan/message.php?courseid=2",
+        "messagelinklabel": "Message learners who are behind (1)",
         "hasrows": true,
         "rows": [
             {
@@ -63,6 +67,10 @@
             {{/filters}}
         </ul>
     </nav>
+
+    {{#hasmessagelink}}
+        <p><a class="btn btn-secondary" href="{{messagelinkurl}}">{{messagelinklabel}}</a></p>
+    {{/hasmessagelink}}
 
     {{^hasrows}}
         <p>{{#str}} overview_empty, block_studyplan {{/str}}</p>

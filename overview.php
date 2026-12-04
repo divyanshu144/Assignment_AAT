@@ -71,7 +71,8 @@ echo $output->header();
 echo $output->heading(get_string('classoverview', 'block_studyplan'));
 groups_print_course_menu($course, $baseurl);
 $rows = overview::rows($course, $filter, $groupid);
-echo $output->render(new overview_page($course, $rows, $filter, $url));
+$behindcount = overview::plan_counts($course, $groupid)['behind'];
+echo $output->render(new overview_page($course, $rows, $filter, $url, $behindcount));
 if ($rows) {
     echo $OUTPUT->download_dataformat_selector(
         get_string('downloadoverview', 'block_studyplan'),

@@ -151,6 +151,53 @@ final class overview_page_test extends \advanced_testcase {
         $this->assertCount(1, $data->rows);
     }
 
+    /**
+     * Export the page the way overview.php does, with a count of learners who are behind.
+     *
+     * @param int $behindcount Learners who are behind in the tutor's groups.
+     * @param int $groupid The group in the URL, 0 for none.
+     * @return \stdClass
+     */
+    private function export_with_behind_count(int $behindcount, int $groupid = 0): \stdClass {
+        global $PAGE;
+        $params = ['courseid' => $this->course->id, 'filter' => 'all'] + ($groupid ? ['group' => $groupid] : []);
+        $url = new \moodle_url('/blocks/studyplan/overview.php', $params);
+        $PAGE->set_url($url);
+        $page = new overview_page($this->course, overview::rows($this->course, 'all', 0), 'all', $url, $behindcount);
+        return $page->export_for_template($PAGE->get_renderer('block_studyplan'));
+    }
+
+    public function test_message_link_is_offered_when_learners_are_behind(): void {
+        $this->setup_class();
+
+        $data = $this->export_with_behind_count(1, 7);
+
+        $this->assertTrue($data->hasmessagelink);
+        $this->assertSame('Message learners who are behind (1)', $data->messagelinklabel);
+        $this->assertSame(
+            '/blocks/studyplan/message.php?courseid=' . $this->course->id . '&group=7',
+            (new \moodle_url($data->messagelinkurl))->out_as_local_url(false)
+        );
+    }
+
+    public function test_message_link_is_not_offered_when_nobody_is_behind(): void {
+        $this->setup_class();
+
+        $this->assertFalse($this->export_with_behind_count(0)->hasmessagelink);
+    }
+
+    public function test_message_link_is_not_offered_without_permission_to_message(): void {
+        $this->setup_class();
+        $teacherrole = $this->getDataGenerator()->create_role();
+        $user = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($user->id, $this->course->id, $teacherrole);
+        assign_capability('block/studyplan:viewreports', CAP_ALLOW, $teacherrole, \context_course::instance($this->course->id));
+        assign_capability('moodle/site:sendmessage', CAP_PROHIBIT, $teacherrole, \context_course::instance($this->course->id));
+        $this->setUser($user);
+
+        $this->assertFalse($this->export_with_behind_count(1)->hasmessagelink);
+    }
+
     public function test_export_empty_state(): void {
         global $PAGE;
         $this->setup_class();

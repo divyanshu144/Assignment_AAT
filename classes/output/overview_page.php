@@ -36,6 +36,9 @@ class overview_page implements \renderable, \templatable {
     /** @var \moodle_url This page, with the current group; the filter links change only the filter. */
     private \moodle_url $url;
 
+    /** @var int How many learners in the tutor's groups are behind, whatever the filter. */
+    private int $behindcount;
+
     /**
      * Constructor.
      *
@@ -43,12 +46,14 @@ class overview_page implements \renderable, \templatable {
      * @param array[] $rows Rows from overview::rows().
      * @param string $filter The filter in use: all, behind or noplan.
      * @param \moodle_url $url The page's URL, including the current group.
+     * @param int $behindcount How many learners in the tutor's groups are behind, for the message link.
      */
-    public function __construct(\stdClass $course, array $rows, string $filter, \moodle_url $url) {
+    public function __construct(\stdClass $course, array $rows, string $filter, \moodle_url $url, int $behindcount = 0) {
         $this->course = $course;
         $this->rows = $rows;
         $this->filter = $filter;
         $this->url = $url;
+        $this->behindcount = $behindcount;
     }
 
     /**
@@ -74,6 +79,16 @@ class overview_page implements \renderable, \templatable {
         }
 
         $data->hasmessaging = !empty($CFG->messaging);
+        // Only worth offering when someone is behind and the tutor is allowed to message them.
+        $data->hasmessagelink = $this->behindcount > 0
+            && $data->hasmessaging
+            && has_capability('moodle/site:sendmessage', $context);
+        if ($data->hasmessagelink) {
+            $messageparams = ['courseid' => $this->course->id] + $this->url->params();
+            unset($messageparams['filter']);
+            $data->messagelinkurl = (new \moodle_url('/blocks/studyplan/message.php', $messageparams))->out(false);
+            $data->messagelinklabel = get_string('messagebehind', 'block_studyplan', $this->behindcount);
+        }
         $data->rows = [];
         foreach ($this->rows as $row) {
             $exporter = new summary_exporter($row['summary'], $context, true);
