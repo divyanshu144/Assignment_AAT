@@ -292,4 +292,65 @@ final class overview_test extends \advanced_testcase {
 
         $this->assertSame([$learners['a2']], array_column($rows, 'userid'));
     }
+
+    public function test_plan_counts_agree_with_the_rows(): void {
+        $this->setup_class();
+        $rows = overview::rows($this->course, 'all', 0);
+
+        $counts = overview::plan_counts($this->course, 0);
+
+        $this->assertSame(3, $counts['plans']);
+        $this->assertSame(2, $counts['behind']);
+        $this->assertSame(count(array_filter($rows, fn(array $row) => $row['hasplan'])), $counts['plans']);
+        $this->assertSame(count(array_filter($rows, fn(array $row) => $row['status'] === 'behind')), $counts['behind']);
+    }
+
+    public function test_plan_counts_ignore_plans_of_people_who_are_not_active_learners(): void {
+        global $DB;
+        $this->setup_class();
+        $service = new plan_service($this->course);
+        $gen = $this->getDataGenerator();
+        $suspended = $gen->create_user();
+        $gen->enrol_user($suspended->id, $this->course->id, 'student', 'manual', 0, 0, ENROL_USER_SUSPENDED);
+        $service->create_or_replan((int) $suspended->id, null, 300);
+        $gone = $gen->create_user();
+        $service->create_or_replan((int) $gone->id, null, 300);
+        $this->assertSame(5, $DB->count_records('block_studyplan_plan', ['courseid' => $this->course->id]));
+
+        $counts = overview::plan_counts($this->course, 0);
+
+        $this->assertSame(3, $counts['plans']);
+        $this->assertSame(2, $counts['behind']);
+    }
+
+    public function test_plan_counts_follow_the_group_rules(): void {
+        [$course, $groupa, $groupb] = $this->setup_groups(SEPARATEGROUPS);
+        $this->login_teacher_in_group($course, $groupa, 'teacher');
+
+        $this->assertSame(['plans' => 1, 'behind' => 0], overview::plan_counts($course, 0));
+        $this->assertSame(['plans' => 1, 'behind' => 0], overview::plan_counts($course, (int) $groupa->id));
+        $this->assertSame(['plans' => 0, 'behind' => 0], overview::plan_counts($course, (int) $groupb->id));
+    }
+
+    public function test_plan_counts_do_no_summary_work_for_learners_without_a_plan(): void {
+        global $DB;
+        $this->setup_class();
+        $gen = $this->getDataGenerator();
+        $measure = function () use ($DB): int {
+            overview::plan_counts($this->course, 0);
+            $before = $DB->perf_get_reads();
+            overview::plan_counts($this->course, 0);
+            return $DB->perf_get_reads() - $before;
+        };
+        $readswithfewlearners = $measure();
+
+        // Ten more learners with no plan add no database reads, because none of them is summarised.
+        for ($i = 0; $i < 10; $i++) {
+            $user = $gen->create_user();
+            $gen->enrol_user($user->id, $this->course->id, 'student');
+        }
+        $readswithmanylearners = $measure();
+
+        $this->assertSame($readswithfewlearners, $readswithmanylearners);
+    }
 }

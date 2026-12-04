@@ -52,16 +52,9 @@ final class overview {
         if (!in_array($filter, self::FILTERS, true)) {
             throw new \coding_exception('Unknown overview filter: ' . $filter);
         }
-        $context = \context_course::instance($course->id);
-        $groupids = self::allowed_groups($course, $context, $groupid);
-        if ($groupids === []) {
-            return [];
-        }
-
         $service = new plan_service($course);
         $rows = [];
-        $learners = get_enrolled_users($context, 'block/studyplan:plan', $groupids, 'u.*', null, 0, 0, true);
-        foreach ($learners as $learner) {
+        foreach (self::learners($course, $groupid) as $learner) {
             $summary = $service->summary((int) $learner->id);
             if (
                 ($filter === 'behind' && $summary->status !== 'behind')
@@ -86,6 +79,50 @@ final class overview {
         }
         usort($rows, [self::class, 'compare']);
         return $rows;
+    }
+
+    /**
+     * How many learners in the tutor's view have a plan, and how many of those are behind.
+     *
+     * Same learners and group rules as {@see self::rows()} with the "all" filter, but only learners who
+     * have a plan are summarised: everyone else cannot be behind, so they cost nothing. Behind still
+     * comes from plan_service::summary(), so the numbers always agree with the overview page.
+     *
+     * @param \stdClass $course The course.
+     * @param int $groupid Group to count, 0 for all participants.
+     * @return int[] The 'plans' and 'behind' counts.
+     */
+    public static function plan_counts(\stdClass $course, int $groupid): array {
+        $learners = self::learners($course, $groupid, 'u.id');
+        $holders = array_intersect_key((new plan_repository())->get_for_course((int) $course->id), $learners);
+
+        $service = new plan_service($course);
+        $behind = 0;
+        foreach (array_keys($holders) as $userid) {
+            if ($service->summary($userid)->status === 'behind') {
+                $behind++;
+            }
+        }
+        return ['plans' => count($holders), 'behind' => $behind];
+    }
+
+    /**
+     * The learners the signed-in user may see: active enrolments holding block/studyplan:plan.
+     *
+     * Applies the group rules described on {@see self::rows()}.
+     *
+     * @param \stdClass $course The course.
+     * @param int $groupid Group to show, 0 for all participants.
+     * @param string $fields User fields to load.
+     * @return \stdClass[] Users keyed by id.
+     */
+    private static function learners(\stdClass $course, int $groupid, string $fields = 'u.*'): array {
+        $context = \context_course::instance($course->id);
+        $groupids = self::allowed_groups($course, $context, $groupid);
+        if ($groupids === []) {
+            return [];
+        }
+        return get_enrolled_users($context, 'block/studyplan:plan', $groupids, $fields, null, 0, 0, true);
     }
 
     /**

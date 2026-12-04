@@ -100,25 +100,9 @@ class block_studyplan extends block_base {
             $content = new \block_studyplan\output\block_content($course, null, [
                 'viewreports' => $viewreports,
                 'managetimes' => $managetimes,
-            ] + $this->count_plans($course));
+            ] + \block_studyplan\local\overview::plan_counts($course, (int) groups_get_course_group($course)));
         }
         $this->content->text = $this->page->get_renderer('block_studyplan')->render($content);
         return $this->content;
-    }
-
-    /**
-     * How many learners in the tutor's view have a plan, and how many of them are behind.
-     *
-     * Uses the same rows as the class overview page (and its group rules), so the two always agree.
-     *
-     * @param stdClass $course The course.
-     * @return array The 'plans' and 'behind' counts.
-     */
-    private function count_plans(stdClass $course): array {
-        $rows = \block_studyplan\local\overview::rows($course, 'all', (int) groups_get_course_group($course));
-        return [
-            'plans' => count(array_filter($rows, fn(array $row) => $row['hasplan'])),
-            'behind' => count(array_filter($rows, fn(array $row) => $row['status'] === 'behind')),
-        ];
     }
 }
