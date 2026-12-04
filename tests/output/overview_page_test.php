@@ -187,13 +187,21 @@ final class overview_page_test extends \advanced_testcase {
     }
 
     public function test_message_link_is_not_offered_without_permission_to_message(): void {
+        global $DB;
         $this->setup_class();
-        $teacherrole = $this->getDataGenerator()->create_role();
-        $user = $this->getDataGenerator()->create_user();
-        $this->getDataGenerator()->enrol_user($user->id, $this->course->id, $teacherrole);
-        assign_capability('block/studyplan:viewreports', CAP_ALLOW, $teacherrole, \context_course::instance($this->course->id));
-        assign_capability('moodle/site:sendmessage', CAP_PROHIBIT, $teacherrole, \context_course::instance($this->course->id));
-        $this->setUser($user);
+        // Core decides who may message at site level, so take the right away from everyone signed in.
+        unassign_capability(
+            'moodle/site:sendmessage',
+            $DB->get_field('role', 'id', ['shortname' => 'user'], MUST_EXIST),
+            \context_system::instance()
+        );
+
+        $this->assertFalse($this->export_with_behind_count(1)->hasmessagelink);
+    }
+
+    public function test_message_link_is_not_offered_when_messaging_is_off(): void {
+        $this->setup_class();
+        set_config('messaging', 0);
 
         $this->assertFalse($this->export_with_behind_count(1)->hasmessagelink);
     }

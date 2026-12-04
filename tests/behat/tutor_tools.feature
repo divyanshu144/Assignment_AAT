@@ -150,14 +150,14 @@ Feature: A tutor sets study times and sees how the class is doing
     When I click on "Class overview" "link" in the "My Study Plan" "block"
     And I follow "Message learners who are behind (1)"
     Then I should see "Message learners who are behind" in the "h2" "css_element"
-    And I should see "This message will be sent to 1 learners"
+    And I should see "This message will be sent to 1 learner."
     And I should see "Ben Learner" in the "#fitem_id_recipients" "css_element"
     And I should not see "Alice Learner"
     When I press "Send message"
     Then I should see "Write a message to send."
     When I set the field "Your message" to "Please try to catch up on the notes this week."
     And I press "Send message"
-    Then I should see "Message sent to 1 learners."
+    Then I should see "Message sent to 1 learner."
     And I should see "Class overview" in the "h2" "css_element"
 
   Scenario: A tutor is not offered a message when nobody is behind
@@ -171,3 +171,21 @@ Feature: A tutor sets study times and sees how the class is doing
     When I click on "Class overview" "link" in the "My Study Plan" "block"
     Then I should see "Alice Learner"
     And I should not see "Message learners who are behind"
+
+  Scenario: A tutor cannot send a message when messaging is turned off
+    Given the following "blocks" exist:
+      | blockname | contextlevel | reference | pagetypepattern | defaultregion |
+      | studyplan | Course       | C1        | course-view-*   | side-pre      |
+    And the following "block_studyplan > plans" exist:
+      | course | user     | hours | weeksago |
+      | C1     | student2 | 5     | 2        |
+    And I am on the "Course 1" course page logged in as teacher1
+    And I click on "Class overview" "link" in the "My Study Plan" "block"
+    And I follow "Message learners who are behind (1)"
+    And the following config values are set as admin:
+      | messaging | 0 |
+    When I set the field "Your message" to "Please try to catch up."
+    And I press "Send message"
+    Then I should see "Messaging is turned off on this site"
+    And I should not see "Message sent to"
+    And "Send message" "button" should not exist

@@ -82,7 +82,7 @@ class overview_page implements \renderable, \templatable {
         // Only worth offering when someone is behind and the tutor is allowed to message them.
         $data->hasmessagelink = $this->behindcount > 0
             && $data->hasmessaging
-            && has_capability('moodle/site:sendmessage', $context);
+            && has_capability('moodle/site:sendmessage', \context_system::instance());
         if ($data->hasmessagelink) {
             $messageparams = ['courseid' => $this->course->id] + $this->url->params();
             unset($messageparams['filter']);

@@ -67,16 +67,32 @@ final class messenger {
         $failed = 0;
         foreach ($userids as $userid) {
             $to = $users[$userid] ?? null;
-            if (
-                $to
-                && \core_message\api::can_send_message((int) $to->id, (int) $from->id)
-                && message_post_message($from, $to, $text, FORMAT_PLAIN)
-            ) {
+            if ($to && self::deliver($from, $to, $text)) {
                 $sent++;
             } else {
                 $failed++;
             }
         }
         return ['sent' => $sent, 'failed' => $failed];
+    }
+
+    /**
+     * Send one message, if the tutor is allowed to message this learner.
+     *
+     * @param \stdClass $from The tutor.
+     * @param \stdClass $to The learner.
+     * @param string $text The message, plain text.
+     * @return bool Whether it was sent; an error while sending counts as not sent.
+     */
+    private static function deliver(\stdClass $from, \stdClass $to, string $text): bool {
+        if (!\core_message\api::can_send_message((int) $to->id, (int) $from->id)) {
+            return false;
+        }
+        try {
+            return (bool) message_post_message($from, $to, $text, FORMAT_PLAIN);
+        } catch (\Exception $e) {
+            debugging($e->getMessage(), DEBUG_DEVELOPER, $e->getTrace());
+            return false;
+        }
     }
 }

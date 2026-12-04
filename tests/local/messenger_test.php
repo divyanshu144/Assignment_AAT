@@ -162,6 +162,25 @@ final class messenger_test extends \advanced_testcase {
         );
     }
 
+    public function test_send_leaves_out_a_learner_who_caught_up_since_the_page_opened(): void {
+        $this->setup_class();
+        $sink = $this->redirectMessages();
+        $shown = messenger::recipients($this->course, 0);
+        $this->assertArrayHasKey((int) $this->learners['ann']->id, $shown);
+        $ann = $this->learners['ann'];
+        $completion = new \completion_info($this->course);
+        foreach (get_fast_modinfo($this->course, $ann->id)->get_cms() as $cm) {
+            $completion->update_state($cm, COMPLETION_COMPLETE, $ann->id);
+        }
+
+        $result = messenger::send($this->course, 0, 'Hello', $this->teacher);
+
+        $this->assertSame(['sent' => 1, 'failed' => 0], $result);
+        $messages = $sink->get_messages();
+        $this->assertCount(1, $messages);
+        $this->assertSame((int) $this->learners['dan']->id, (int) $messages[0]->useridto);
+    }
+
     public function test_send_to_a_course_with_nobody_behind_sends_nothing(): void {
         $this->setup_class();
         $sink = $this->redirectMessages();

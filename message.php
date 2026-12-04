@@ -33,7 +33,8 @@ $course = get_course($courseid);
 require_login($course);
 $context = context_course::instance($courseid);
 require_capability('block/studyplan:viewreports', $context);
-require_capability('moodle/site:sendmessage', $context);
+// Core checks this site-wide when sending, so it is checked the same way here.
+require_capability('moodle/site:sendmessage', context_system::instance());
 
 // Reads (and remembers) the group picked on the overview; the recipients are checked against it again below.
 $groupid = (int) groups_get_course_group($course, true);
@@ -47,6 +48,16 @@ $PAGE->set_context($context);
 $PAGE->set_pagelayout('incourse');
 $PAGE->set_title(get_string('messagepagetitle', 'block_studyplan') . ': ' . $coursename);
 $PAGE->set_heading($coursename);
+
+if (empty($CFG->messaging)) {
+    $output = $PAGE->get_renderer('block_studyplan');
+    echo $output->header();
+    echo $output->heading(get_string('messagepagetitle', 'block_studyplan'));
+    echo $output->notification(get_string('messagingoff', 'block_studyplan'), \core\output\notification::NOTIFY_INFO, false);
+    echo $output->continue_button($overviewurl);
+    echo $output->footer();
+    exit;
+}
 
 $recipients = messenger::recipients($course, $groupid);
 $form = new message_form($url, ['recipients' => array_values($recipients)]);
@@ -62,10 +73,12 @@ if ($data = $form->get_data()) {
         notification::info(get_string('messagenobody', 'block_studyplan'));
     }
     if ($result['sent'] > 0) {
-        notification::success(get_string('messagesent', 'block_studyplan', $result['sent']));
+        $string = $result['sent'] === 1 ? 'messagesent_one' : 'messagesent';
+        notification::success(get_string($string, 'block_studyplan', $result['sent']));
     }
     if ($result['failed'] > 0) {
-        notification::warning(get_string('messagenotsent', 'block_studyplan', $result['failed']));
+        $string = $result['failed'] === 1 ? 'messagenotsent_one' : 'messagenotsent';
+        notification::warning(get_string($string, 'block_studyplan', $result['failed']));
     }
     redirect($overviewurl);
 }
@@ -76,7 +89,7 @@ echo $output->heading(get_string('messagepagetitle', 'block_studyplan'));
 if ($recipients) {
     $form->display();
 } else {
-    echo $output->notification(get_string('messagenobody', 'block_studyplan'), notification::NOTIFY_INFO, false);
+    echo $output->notification(get_string('messagenobody', 'block_studyplan'), \core\output\notification::NOTIFY_INFO, false);
     echo $output->continue_button($overviewurl);
 }
 echo $output->footer();

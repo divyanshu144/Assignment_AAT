@@ -42,7 +42,7 @@ class message_form extends \moodleform {
         $mform->addElement(
             'static',
             'recipients',
-            get_string('messagerecipients', 'block_studyplan', count($names)),
+            get_string(count($names) === 1 ? 'messagerecipients_one' : 'messagerecipients', 'block_studyplan', count($names)),
             \html_writer::alist($names)
         );
 
