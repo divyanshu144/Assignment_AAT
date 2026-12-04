@@ -26,7 +26,17 @@
 
 define('CLI_SCRIPT', true);
 
-require(__DIR__ . '/../../../../config.php');
+// Moodle 4.5 keeps the plugin at <root>/blocks/studyplan; Moodle 5.x at <root>/public/blocks/studyplan.
+// In 5.x the three-levels-up config.php is the loader in public/, which includes the real one.
+// phpcs:ignore moodle.Files.MoodleInternal.MoodleInternalGlobalState
+if (is_readable(__DIR__ . '/../../../config.php')) {
+    require(__DIR__ . '/../../../config.php');
+} else if (is_readable(__DIR__ . '/../../../../config.php')) {
+    require(__DIR__ . '/../../../../config.php');
+} else {
+    fwrite(STDERR, "Could not find Moodle's config.php. Run this script from a Moodle install.\n");
+    exit(1);
+}
 require_once($CFG->libdir . '/clilib.php');
 require_once($CFG->libdir . '/testing/generator/lib.php');
 require_once($CFG->libdir . '/completionlib.php');
@@ -67,97 +77,98 @@ if ($shortname === '') {
 }
 
 $existing = $DB->get_record('course', ['shortname' => $shortname]);
-if ($existing) {
-    $url = new moodle_url('/course/view.php', ['id' => $existing->id]);
-    cli_writeln("Course {$shortname} already exists: " . $url->out(false));
-    exit(0);
-}
 
 // Some generators need an admin user in the session.
 \core\session\manager::set_user(get_admin());
 
 $gen = new testing_data_generator();
 
-// Course with six sections: Introduction (section 0), four chapters and Revision.
-$course = $gen->create_course([
-    'fullname' => 'Q22 - 2.2 Introduction to Bookkeeping (Demo)',
-    'shortname' => $shortname,
-    'format' => 'topics',
-    'numsections' => 5,
-    'enablecompletion' => 1,
-    'summary' => 'Demo course shaped like the live ITBK course, for the Study Plan block.',
-]);
-
-$sectionnames = [
-    0 => 'Introduction',
-    1 => 'Chapter 1: The Sales System',
-    2 => 'Chapter 2: VAT and Discounts',
-    3 => 'Chapter 3: Coding',
-    4 => 'Chapter 4: The Books of Prime Entry for Sales',
-    5 => 'Revision',
-];
-foreach ($sectionnames as $number => $name) {
-    $section = $DB->get_record('course_sections', ['course' => $course->id, 'section' => $number], '*', MUST_EXIST);
-    course_update_section($course, $section, ['name' => $name]);
-}
-
-$manual = ['completion' => COMPLETION_TRACKING_MANUAL];
-$viewcompletion = ['completion' => COMPLETION_TRACKING_AUTOMATIC, 'completionview' => 1];
-
-// Chapter topics, keyed by section number.
-$chapters = [
-    1 => 'The Sales System',
-    2 => 'VAT and Discounts',
-    3 => 'Coding',
-    4 => 'The Books of Prime Entry for Sales',
-];
-
-foreach ($chapters as $number => $topic) {
-    // A short label to introduce the chapter (no completion).
-    $gen->create_module('label', [
-        'course' => $course->id,
-        'section' => $number,
-        'intro' => '<p>In this chapter you will work through ' . s($topic) . '. Take your time and tick '
-            . 'each activity off as you finish it.</p>',
+if ($existing) {
+    $course = $existing;
+} else {
+    // Course with six sections: Introduction (section 0), four chapters and Revision.
+    $course = $gen->create_course([
+        'fullname' => 'Q22 - 2.2 Introduction to Bookkeeping (Demo)',
+        'shortname' => $shortname,
+        'format' => 'topics',
+        'numsections' => 5,
+        'enablecompletion' => 1,
+        'summary' => 'Demo course shaped like the live ITBK course, for the Study Plan block.',
     ]);
 
-    // SCORM-like e-learning, modelled as a page with manual completion.
-    $gen->create_module('page', [
-        'course' => $course->id,
-        'section' => $number,
-        'name' => "E-Learning: {$topic}",
-        'content' => '<p>Interactive e-learning for ' . s($topic) . '.</p>',
-    ] + $manual);
+    $sectionnames = [
+        0 => 'Introduction',
+        1 => 'Chapter 1: The Sales System',
+        2 => 'Chapter 2: VAT and Discounts',
+        3 => 'Chapter 3: Coding',
+        4 => 'Chapter 4: The Books of Prime Entry for Sales',
+        5 => 'Revision',
+    ];
+    foreach ($sectionnames as $number => $name) {
+        $section = $DB->get_record('course_sections', ['course' => $course->id, 'section' => $number], '*', MUST_EXIST);
+        course_update_section($course, $section, ['name' => $name]);
+    }
 
-    $gen->create_module('resource', [
-        'course' => $course->id,
-        'section' => $number,
-        'name' => "Course Notes: {$topic}",
-    ] + $manual);
+    $manual = ['completion' => COMPLETION_TRACKING_MANUAL];
+    $viewcompletion = ['completion' => COMPLETION_TRACKING_AUTOMATIC, 'completionview' => 1];
 
+    // Chapter topics, keyed by section number.
+    $chapters = [
+        1 => 'The Sales System',
+        2 => 'VAT and Discounts',
+        3 => 'Coding',
+        4 => 'The Books of Prime Entry for Sales',
+    ];
+
+    foreach ($chapters as $number => $topic) {
+        // A short label to introduce the chapter (no completion).
+        $gen->create_module('label', [
+            'course' => $course->id,
+            'section' => $number,
+            'intro' => '<p>In this chapter you will work through ' . s($topic) . '. Take your time and tick '
+                . 'each activity off as you finish it.</p>',
+        ]);
+
+        // SCORM-like e-learning, modelled as a page with manual completion.
+        $gen->create_module('page', [
+            'course' => $course->id,
+            'section' => $number,
+            'name' => "E-Learning: {$topic}",
+            'content' => '<p>Interactive e-learning for ' . s($topic) . '.</p>',
+        ] + $manual);
+
+        $gen->create_module('resource', [
+            'course' => $course->id,
+            'section' => $number,
+            'name' => "Course Notes: {$topic}",
+        ] + $manual);
+
+        $gen->create_module('quiz', [
+            'course' => $course->id,
+            'section' => $number,
+            'name' => "Quiz: {$topic}",
+        ] + $viewcompletion);
+
+        $gen->create_module('page', [
+            'course' => $course->id,
+            'section' => $number,
+            'name' => "Activity {$number}a",
+            'content' => '<p>Practice activity for ' . s($topic) . '.</p>',
+        ] + $manual);
+    }
+
+    // The timed practice assessment in the Revision section (two hours).
     $gen->create_module('quiz', [
         'course' => $course->id,
-        'section' => $number,
-        'name' => "Quiz: {$topic}",
+        'section' => 5,
+        'name' => 'Practice Assessment 1',
+        'timelimit' => 7200,
     ] + $viewcompletion);
-
-    $gen->create_module('page', [
-        'course' => $course->id,
-        'section' => $number,
-        'name' => "Activity {$number}a",
-        'content' => '<p>Practice activity for ' . s($topic) . '.</p>',
-    ] + $manual);
 }
 
-// The timed practice assessment in the Revision section (two hours).
-$gen->create_module('quiz', [
-    'course' => $course->id,
-    'section' => 5,
-    'name' => 'Practice Assessment 1',
-    'timelimit' => 7200,
-] + $viewcompletion);
-
-// Users: reuse existing accounts when the username is already taken.
+// Users: reuse existing accounts when the username is already taken. This section and the block
+// below are idempotent, so a rerun completes anything an interrupted run left undone.
+$coursecontext = context_course::instance($course->id);
 $people = [
     'learner1' => ['firstname' => 'Lena', 'lastname' => 'Learner', 'role' => 'student'],
     'learner2' => ['firstname' => 'Lewis', 'lastname' => 'Learner', 'role' => 'student'],
@@ -173,20 +184,34 @@ foreach ($people as $username => $person) {
             'lastname' => $person['lastname'],
             'email' => $username . '@example.com',
         ]);
+    } else if (!empty($user->suspended)) {
+        cli_writeln("Notice: existing account {$username} is suspended, so it cannot log in.");
     }
-    $gen->enrol_user($user->id, $course->id, $person['role']);
+    $roleid = $DB->get_field('role', 'id', ['shortname' => $person['role']], MUST_EXIST);
+    if (!is_enrolled($coursecontext, $user)) {
+        $gen->enrol_user($user->id, $course->id, $person['role']);
+    } else if (!user_has_role_assignment($user->id, $roleid, $coursecontext->id)) {
+        role_assign($roleid, $user->id, $coursecontext->id);
+    }
 }
 
 // The Study Plan block on the course page.
-$gen->create_block('studyplan', [
-    'parentcontextid' => context_course::instance($course->id)->id,
-    'pagetypepattern' => 'course-view-*',
-    'defaultregion' => 'side-pre',
-    'defaultweight' => 0,
-]);
+if (!$DB->record_exists('block_instances', ['blockname' => 'studyplan', 'parentcontextid' => $coursecontext->id])) {
+    $gen->create_block('studyplan', [
+        'parentcontextid' => $coursecontext->id,
+        'pagetypepattern' => 'course-view-*',
+        'defaultregion' => 'side-pre',
+        'defaultweight' => 0,
+    ]);
+}
 
 rebuild_course_cache($course->id, true);
 
 $url = new moodle_url('/course/view.php', ['id' => $course->id]);
-cli_writeln("Created course {$shortname}: " . $url->out(false));
-cli_writeln('Users: learner1, learner2 (student), tutor1 (editingteacher). The password you supplied was used.');
+if ($existing) {
+    cli_writeln("Course {$shortname} already exists: " . $url->out(false) . ' (users and block checked)');
+} else {
+    cli_writeln("Created course {$shortname}: " . $url->out(false));
+}
+cli_writeln('Users: learner1, learner2 (student), tutor1 (editingteacher). '
+    . 'New users use the password you supplied; existing accounts were left unchanged.');
