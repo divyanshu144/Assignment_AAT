@@ -147,6 +147,7 @@ final class plan_page_test extends \advanced_testcase {
         $this->assertStringContainsString('Tom &amp; Jerry', $html);
         $this->assertStringNotContainsString('&amp;amp;', $html);
         $this->assertStringContainsString('name="action" value="replan"', $html);
+        $this->assertStringContainsString('data-region="studyplan-live"', $html);
         $this->assertStringContainsString('<form id="settings"></form>', $html);
     }
 }

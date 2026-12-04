@@ -77,7 +77,7 @@
         "sesskey": "abc123"
     }
 }}
-<div class="block-studyplan-plan">
+<div class="block-studyplan-plan" data-region="studyplan-root">
     {{^hasplan}}
         <p class="lead">{{#str}} noplanyet, block_studyplan {{/str}}</p>
     {{/hasplan}}
@@ -146,4 +146,14 @@
         </form>
         {{/canreplan}}
     </section>
+    {{#hasplan}}
+        <div class="visually-hidden" aria-live="polite" data-region="studyplan-live"></div>
+    {{/hasplan}}
 </div>
+{{#hasplan}}
+{{#js}}
+    require(['block_studyplan/tick'], function(t) {
+        t.init();
+    });
+{{/js}}
+{{/hasplan}}

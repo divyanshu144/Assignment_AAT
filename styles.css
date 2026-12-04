@@ -32,3 +32,7 @@
 .block-studyplan-ring span {
     position: relative;
 }
+
+.block-studyplan-item.block-studyplan-done .block-studyplan-name {
+    color: var(--bs-secondary-color, #6c757d);
+}

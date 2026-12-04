@@ -59,7 +59,7 @@
         ]
     }
 }}
-<div class="block-studyplan-block">
+<div class="block-studyplan-block" data-region="studyplan-root">
     {{#noplan}}
         <p>{{#str}} blockinvite, block_studyplan {{/str}}</p>
         <a class="btn btn-primary" href="{{planurl}}">{{#str}} createplan, block_studyplan {{/str}}</a>
@@ -104,5 +104,13 @@
         {{/hasupnext}}
         {{/hasactivities}}
         <a class="btn btn-secondary btn-sm" href="{{planurl}}">{{#str}} openplan, block_studyplan {{/str}}</a>
+        <div class="visually-hidden" aria-live="polite" data-region="studyplan-live"></div>
     {{/hasplan}}
 </div>
+{{#hasplan}}
+{{#js}}
+    require(['block_studyplan/tick'], function(t) {
+        t.init();
+    });
+{{/js}}
+{{/hasplan}}

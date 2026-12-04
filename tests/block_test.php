@@ -109,6 +109,7 @@ final class block_test extends \advanced_testcase {
         $this->assertSame(3, substr_count($html, 'class="form-check-input block-studyplan-tick"'));
         $this->assertSame(3, substr_count($html, 'id="studyplan-tick-block-'));
         $this->assertSame(3, preg_match_all('/<input[^>]*data-cmid="\d+"/s', $html));
+        $this->assertStringContainsString('data-region="studyplan-live"', $html);
         $this->assertStringContainsString('Open my full plan', $html);
         $this->assertStringContainsString('/blocks/studyplan/plan.php?courseid=' . $course->id, $html);
         $this->assertStringNotContainsString('Create my plan', $html);

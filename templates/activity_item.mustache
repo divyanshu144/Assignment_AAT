@@ -26,6 +26,7 @@
 
     Classes required for JS:
     * block-studyplan-tick
+    * block-studyplan-item (the row) and block-studyplan-done (added to the row while the activity is done)
 
     Data attributes required for JS:
     * data-cmid
@@ -59,7 +60,7 @@
         "overdue": true
     }
 }}
-<li class="block-studyplan-item d-flex flex-wrap align-items-center gap-2 py-2 border-bottom" data-cmid="{{cmid}}">
+<li class="block-studyplan-item d-flex flex-wrap align-items-center gap-2 py-2 border-bottom{{#complete}} block-studyplan-done{{/complete}}" data-cmid="{{cmid}}">
     {{#manual}}
         <span class="form-check m-0">
             <input type="checkbox" class="form-check-input block-studyplan-tick" id="{{tickid}}"
