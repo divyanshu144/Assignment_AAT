@@ -89,23 +89,35 @@ final class repositories_test extends \advanced_testcase {
         $this->assertSame([], (new plan_repository())->get_items(999));
     }
 
-    public function test_delete_for_user_in_course(): void {
+    public function test_delete_for_course_removes_plans_and_items_only_there(): void {
         global $DB;
         $this->resetAfterTest();
         $repo = new plan_repository();
-        $keep = $repo->save(2, 3, null, 300, 1700000000, [10 => 1], [10 => 5]);
-        $repo->save(2, 4, null, 300, 1700000000, [11 => 1], [11 => 5]);
+        $repo->save(2, 3, null, 300, 1700000000, [10 => 1], [10 => 5]);
         $repo->save(9, 3, null, 300, 1700000000, [12 => 1], [12 => 5]);
+        $keep = $repo->save(2, 4, null, 300, 1700000000, [11 => 1], [11 => 5]);
 
-        $repo->delete_for_user_in_course(2, 3);
+        $repo->delete_for_course(3);
 
-        $this->assertNull($repo->get(2, 3));
-        $this->assertNotNull($repo->get(2, 4));
-        $this->assertNotNull($repo->get(9, 3));
-        $this->assertSame(0, $DB->count_records('block_studyplan_item', ['planid' => $keep]));
-        $this->assertSame(2, $DB->count_records('block_studyplan_item'));
-        // Deleting a plan that does not exist is harmless.
-        $repo->delete_for_user_in_course(2, 3);
+        $this->assertSame([], $repo->get_for_course(3));
+        $this->assertSame([$keep], array_map(fn($plan) => (int) $plan->id, array_values($repo->get_for_course(4))));
+        $this->assertSame(1, $DB->count_records('block_studyplan_item'));
+        // A course with nothing stored is harmless.
+        $repo->delete_for_course(99);
+    }
+
+    public function test_delete_items_for_cm_keeps_the_plans(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $repo = new plan_repository();
+        $plan = $repo->save(2, 3, null, 300, 1700000000, [10 => 1, 11 => 1], [10 => 5, 11 => 5]);
+        $other = $repo->save(9, 3, null, 300, 1700000000, [10 => 1], [10 => 5]);
+
+        $repo->delete_items_for_cm(10);
+
+        $this->assertSame([11], array_keys($repo->get_items($plan)));
+        $this->assertSame([], $repo->get_items($other));
+        $this->assertSame(2, $DB->count_records('block_studyplan_plan'));
     }
 
     public function test_get_for_course_keyed_by_userid(): void {

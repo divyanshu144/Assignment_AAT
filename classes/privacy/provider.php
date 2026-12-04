@@ -233,7 +233,7 @@ class provider implements
     /**
      * Delete users' plans in a course and clear their id from study times they set.
      *
-     * Uses set-based SQL for many users at once, so plan_repository::delete_for_user_in_course (one user) is not reused.
+     * Uses set-based SQL so many users are handled in a few queries.
      *
      * @param int $courseid The course.
      * @param int[] $userids The users.

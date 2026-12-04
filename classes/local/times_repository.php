@@ -99,6 +99,28 @@ class times_repository {
     }
 
     /**
+     * Delete every study time set in a course.
+     *
+     * @param int $courseid The course.
+     */
+    public function delete_for_course(int $courseid): void {
+        global $DB;
+
+        $DB->delete_records('block_studyplan_times', ['courseid' => $courseid]);
+    }
+
+    /**
+     * Delete the study time set for one activity.
+     *
+     * @param int $cmid The course module.
+     */
+    public function delete_for_cm(int $cmid): void {
+        global $DB;
+
+        $DB->delete_records('block_studyplan_times', ['cmid' => $cmid]);
+    }
+
+    /**
      * Set the same study minutes for every tracked activity of one type in a course.
      *
      * Only activities a tutor can set times for (see {@see activity_source::trackable()}) are touched;

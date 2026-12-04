@@ -122,22 +122,32 @@ class plan_repository {
     }
 
     /**
-     * Delete a learner's plan and its items for a course.
+     * Delete every plan in a course, with its items.
      *
-     * @param int $userid The learner.
      * @param int $courseid The course.
      */
-    public function delete_for_user_in_course(int $userid, int $courseid): void {
+    public function delete_for_course(int $courseid): void {
         global $DB;
 
-        $plan = $this->get($userid, $courseid);
-        if (!$plan) {
-            return;
-        }
         $transaction = $DB->start_delegated_transaction();
-        $DB->delete_records('block_studyplan_item', ['planid' => $plan->id]);
-        $DB->delete_records('block_studyplan_plan', ['id' => $plan->id]);
+        $DB->delete_records_select(
+            'block_studyplan_item',
+            'planid IN (SELECT id FROM {block_studyplan_plan} WHERE courseid = :courseid)',
+            ['courseid' => $courseid]
+        );
+        $DB->delete_records('block_studyplan_plan', ['courseid' => $courseid]);
         $transaction->allow_commit();
+    }
+
+    /**
+     * Take an activity out of every plan that schedules it. The plans themselves stay.
+     *
+     * @param int $cmid The course module.
+     */
+    public function delete_items_for_cm(int $cmid): void {
+        global $DB;
+
+        $DB->delete_records('block_studyplan_item', ['cmid' => $cmid]);
     }
 
     /**

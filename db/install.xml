@@ -34,6 +34,9 @@
         <KEY NAME="planid" TYPE="foreign" FIELDS="planid" REFTABLE="block_studyplan_plan" REFFIELDS="id"/>
         <KEY NAME="planid_cmid" TYPE="unique" FIELDS="planid, cmid"/>
       </KEYS>
+      <INDEXES>
+        <INDEX NAME="cmid" UNIQUE="false" FIELDS="cmid"/>
+      </INDEXES>
     </TABLE>
     <TABLE NAME="block_studyplan_times" COMMENT="Tutor-set study time overrides per activity">
       <FIELDS>
