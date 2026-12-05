@@ -27,8 +27,16 @@
     cursor: pointer;
 }
 
-.block-studyplan-plan .block-studyplan-minutes {
+.block-studyplan-plan .block-studyplan-minutes,
+.block-studyplan-item .block-studyplan-minutes {
     white-space: nowrap;
+}
+
+/* A long activity name wraps its own text instead of pushing the row onto a new line. */
+.block-studyplan-item .block-studyplan-name {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .block-studyplan-ring {
