@@ -4,9 +4,37 @@
 
 A Moodle block that gives every learner a personal, week-by-week study plan for a course.
 
-The learner enters their exam date (or "I haven't booked my exam yet") and how many hours a week they can study. The block then lays out the real activities in the course, in course order, week by week from today, and tracks the learner against that plan: on track, behind or ahead. Ticking an item is Moodle's own manual completion, so nothing is duplicated and nothing gets out of step with the course page. Tutors get a page to say how long each activity takes, a suggested number of hours per week, and a class overview showing who is behind or has not made a plan.
+## The problem
 
-Written for the ALFEE bookkeeping courses (long, self-paced courses that end in an exam), but it works on any course that uses activity completion.
+The ALFEE bookkeeping courses are long and self-paced, and they end in an exam. Introduction to Bookkeeping alone has about 70 activities across 13 chapters on one long page. An adult learner studying alone can't easily see what to do next, how much is left, or whether they'll be ready by their exam date. The site's existing "Study Planner" is a generic, undated PDF that isn't linked to the course content or the learner's exam.
+
+## What it does
+
+**The core: a plan and progress, for learners and tutors**
+
+- The learner enters their exam date (or "I haven't booked my exam yet") and how many hours a week they can study.
+- The block lays out the course's real activities, in course order, week by week from today, and tracks the learner against that plan: on track, behind or ahead.
+- Ticking an item is Moodle's own manual completion, so nothing is duplicated and nothing gets out of step with the course page.
+- Tutors say how long each activity takes, suggest hours per week, and see a class overview of who is behind or hasn't made a plan yet.
+
+**Small extras, built on Moodle's own features**
+
+- Print my plan.
+- Catch-up help for learners who fall behind.
+- A Dashboard view across courses.
+- An opt-in weekly reminder.
+- Tutors can message the learners who are behind and download the class overview.
+
+**What a Moodle plugin is expected to support**
+
+- Privacy API.
+- Backup, copy and restore of study times.
+- Course reset.
+- Separate groups.
+- Accessibility (WCAG 2.1 AA).
+- Moodle 4.5 and later.
+
+Written for the ALFEE courses, but it works on any course that uses activity completion.
 
 ## Screenshots
 
@@ -26,7 +54,7 @@ Requires Moodle 4.5 or later. Developed and tested on Moodle 4.5 and 5.3.
 2. Log in as an administrator and go to **Site administration → Notifications**, or run `php admin/cli/upgrade.php --non-interactive` from the Moodle folder.
 3. Make sure **Enable completion tracking** is on for the course (**Course settings → Completion tracking**).
 
-On a course it can be added once. Learners can also add it to their own Dashboard (see the learner guide below).
+On a course it can be added once. Learners can also add it to their own Dashboard (see the learner guide below). To give every user the block on their Dashboard, an administrator can add it under **Site administration → Appearance → Default Dashboard page** and click **Reset Dashboard for all users**. The reset also removes any changes users have made to their own Dashboard.
 
 ## Tutor guide
 
@@ -122,7 +150,7 @@ The reminder is **off until you turn it on**. On your plan page, find **Weekly r
 
 ### Study plans on your Dashboard
 
-You can add **Study Plan** to your Dashboard as well: open the Dashboard, click **Customise this page**, then **Add a block** and choose **Study Plan**. It shows one line for each of your courses that uses the Study Plan: the course name (a link to your plan), how much you have done, whether you are on track, and your next item. Courses where you are behind come first, then the earliest exam date. For a course where you have not made a plan yet there is a **Create my plan** button. There are no tick boxes on the Dashboard; tick items in the course. If none of your courses use the Study Plan, the block says "This shows your study plans for courses you're studying."
+You can add **Study Plan** to your Dashboard as well, unless your site already shows it there: open the Dashboard, turn **Edit mode** on, then click **Add a block** and choose **Study Plan**. It shows one line for each of your courses that uses the Study Plan: the course name (a link to your plan), how much you have done, whether you are on track, and your next item. Courses where you are behind come first, then the earliest exam date. For a course where you have not made a plan yet there is a **Create my plan** button. There are no tick boxes on the Dashboard; tick items in the course. If none of your courses use the Study Plan, the block says "This shows your study plans for courses you're studying."
 
 Your tutor can see your exam date and whether you are on track, so they can offer help. The setup form says so.
 
