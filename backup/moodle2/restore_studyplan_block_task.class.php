@@ -57,15 +57,13 @@ class restore_studyplan_block_task extends restore_block_task {
      * Apply the study times to the restored activities.
      *
      * Runs after every task in the plan, because the course's blocks are restored before its activities.
-     * Times for activities that were not restored are skipped, as are activities that already have one.
+     * Times for activities that were not restored are skipped, as are activities that already have one. It
+     * must not depend on the block itself being restored: core skips a single-instance block when the target
+     * course already has one, and an import into that course must still bring the times of its new activities.
      */
     public function after_restore() {
         global $DB;
 
-        if (!$this->get_blockid()) {
-            // The block was not restored (for example the course already has one).
-            return;
-        }
         $restoreid = $this->get_restoreid();
         $itemname = restore_studyplan_block_structure_step::MAPPING;
         $courseid = $this->get_courseid();

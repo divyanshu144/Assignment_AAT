@@ -70,9 +70,10 @@ final class backup_restore_test extends \advanced_testcase {
      *
      * @param int $courseid The course to back up.
      * @param int[] $excludecmids Activities to leave out of the backup.
-     * @return int The new course id.
+     * @param int $targetcourseid An existing course to import into, or 0 to restore into a new course.
+     * @return int The course restored into.
      */
-    private function backup_and_restore(int $courseid, array $excludecmids = []): int {
+    private function backup_and_restore(int $courseid, array $excludecmids = [], int $targetcourseid = 0): int {
         global $USER;
 
         $bc = new \backup_controller(
@@ -95,14 +96,15 @@ final class backup_restore_test extends \advanced_testcase {
         $tempdir = \make_backup_temp_directory($backupid);
         $file->extract_to_pathname(get_file_packer('application/vnd.moodle.backup'), $tempdir);
 
-        $newcourseid = \restore_dbops::create_new_course('Restored', 'restored', \core_course_category::get_default()->id);
+        $newcourseid = $targetcourseid
+            ?: \restore_dbops::create_new_course('Restored', 'restored', \core_course_category::get_default()->id);
         $rc = new \restore_controller(
             $backupid,
             $newcourseid,
             \backup::INTERACTIVE_NO,
             \backup::MODE_GENERAL,
             $USER->id,
-            \backup::TARGET_NEW_COURSE
+            $targetcourseid ? \backup::TARGET_EXISTING_ADDING : \backup::TARGET_NEW_COURSE
         );
         $this->assertTrue($rc->execute_precheck());
         $rc->execute_plan();
@@ -134,6 +136,32 @@ final class backup_restore_test extends \advanced_testcase {
         $this->assertSame([$newcmids[0] => 25, $newcmids[1] => 40], (new times_repository())->get($newcourseid));
         // The source course keeps its own times.
         $this->assertCount(2, (new times_repository())->get((int) $course->id));
+    }
+
+    public function test_import_into_a_course_that_has_the_block_brings_the_times_and_keeps_its_own(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        [$course] = $this->make_course();
+        $gen = $this->getDataGenerator();
+        // The target course already has the block, so core skips restoring the block itself.
+        $target = $gen->create_course(['enablecompletion' => 1]);
+        $gen->create_block('studyplan', ['parentcontextid' => \context_course::instance($target->id)->id]);
+        $own = (int) $gen->create_module('page', ['course' => $target->id])->cmid;
+        (new times_repository())->set((int) $target->id, [$own => 55], (int) get_admin()->id);
+
+        $this->backup_and_restore((int) $course->id, [], (int) $target->id);
+
+        $this->assertSame(1, $DB->count_records('block_instances', [
+            'blockname' => 'studyplan',
+            'parentcontextid' => \context_course::instance($target->id)->id,
+        ]));
+        $imported = array_values(array_diff($this->page_cmids((int) $target->id), [$own]));
+        $this->assertCount(2, $imported);
+        $this->assertSame(
+            [$own => 55, $imported[0] => 25, $imported[1] => 40],
+            (new times_repository())->get((int) $target->id)
+        );
     }
 
     public function test_restored_times_are_credited_to_the_restoring_user(): void {
