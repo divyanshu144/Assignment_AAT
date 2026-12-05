@@ -90,7 +90,7 @@ final class messenger {
         }
         try {
             return (bool) message_post_message($from, $to, $text, FORMAT_PLAIN);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             debugging($e->getMessage(), DEBUG_DEVELOPER, $e->getTrace());
             return false;
         }

@@ -114,12 +114,12 @@ final class reminder {
         $text = [];
         $html = [];
         $sections = [
-            [get_string('reminder_catchup', 'block_studyplan'), $summary->catchup],
-            [get_string('thisweek', 'block_studyplan'), $thisweek],
+            [get_string('reminder_catchup', 'block_studyplan'), $summary->catchup, false],
+            [get_string('thisweek', 'block_studyplan'), $thisweek, true],
         ];
-        foreach ($sections as [$heading, $activities]) {
+        foreach ($sections as [$heading, $activities, $isthisweek]) {
             $rows = $exporter->items(array_values($activities), 'reminder-');
-            if (!$rows && $heading === get_string('thisweek', 'block_studyplan')) {
+            if (!$rows && $isthisweek) {
                 $text[] = $heading . "\n" . get_string('reminder_nothingthisweek', 'block_studyplan') . "\n";
                 $html[] = '<p><strong>' . s($heading) . '</strong><br>'
                     . s(get_string('reminder_nothingthisweek', 'block_studyplan')) . '</p>';

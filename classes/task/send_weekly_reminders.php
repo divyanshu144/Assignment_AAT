@@ -25,8 +25,8 @@ use block_studyplan\local\reminder;
  * Sends the weekly study reminder to every learner who asked for it and is due one.
  *
  * Runs hourly, so each learner gets theirs around Monday 07:00 in their own timezone. Who is due is decided
- * by reminder::is_due(); this task adds who is still eligible: enrolled, in a course that still shows the
- * block, with an exam that has not passed and something left to do.
+ * by reminder::is_due(); this task adds who is still eligible: enrolled, in a course they can see that still shows
+ * the block, with an exam that has not passed and something left to do.
  *
  * @package    block_studyplan
  * @copyright  2026 Divyanshu Charak
@@ -68,9 +68,10 @@ class send_weekly_reminders extends \core\task\scheduled_task {
                         $plans->mark_reminded((int) $plan->id, $now);
                         $sent++;
                     }
-                } catch (\Exception $e) {
-                    // One learner's problem must not stop everyone else's reminder.
-                    debugging($e->getMessage(), DEBUG_DEVELOPER, $e->getTrace());
+                } catch (\Throwable $e) {
+                    // One learner's problem (even a TypeError) must not stop everyone else's reminder, now or on
+                    // later runs. It is printed so it shows in the cron output and the task log.
+                    mtrace("Weekly study reminder failed for plan {$plan->id}, user {$plan->userid}: " . $e->getMessage());
                 }
             }
         }
@@ -86,7 +87,7 @@ class send_weekly_reminders extends \core\task\scheduled_task {
      * @param int $now Current time.
      * @return bool Whether a reminder was sent.
      */
-    private function remind(\stdClass $course, plan_service $service, \stdClass $plan, int $now): bool {
+    protected function remind(\stdClass $course, plan_service $service, \stdClass $plan, int $now): bool {
         global $DB;
 
         $user = $DB->get_record('user', ['id' => $plan->userid, 'deleted' => 0, 'suspended' => 0]);
@@ -94,7 +95,10 @@ class send_weekly_reminders extends \core\task\scheduled_task {
             return false;
         }
         $context = \context_course::instance($course->id);
-        if (!is_enrolled($context, $user, 'block/studyplan:plan', true)) {
+        if (
+            !($course->visible || has_capability('moodle/course:viewhiddencourses', $context, $user))
+            || !is_enrolled($context, $user, 'block/studyplan:plan', true)
+        ) {
             return false;
         }
 

@@ -112,6 +112,81 @@ final class send_weekly_reminders_test extends \advanced_testcase {
         return $messages;
     }
 
+    /**
+     * Run the task with one learner's processing made to fail, returning the messages and what it printed.
+     *
+     * @param \stdClass $failing The learner whose reminder throws.
+     * @param \Throwable $error What is thrown.
+     * @return array [messages, printed output]
+     */
+    private function run_task_failing_for(\stdClass $failing, \Throwable $error): array {
+        $task = new class ($failing->id, $error) extends send_weekly_reminders {
+            /**
+             * Remember who fails and with what.
+             *
+             * @param int $userid The learner whose reminder throws.
+             * @param \Throwable $error What is thrown.
+             */
+            public function __construct(
+                /** @var int The learner whose reminder throws. */
+                private int $userid,
+                /** @var \Throwable What is thrown. */
+                private \Throwable $error
+            ) {
+            }
+
+            #[\Override]
+            protected function remind(\stdClass $course, plan_service $service, \stdClass $plan, int $now): bool {
+                if ((int) $plan->userid === $this->userid) {
+                    throw $this->error;
+                }
+                return parent::remind($course, $service, $plan, $now);
+            }
+        };
+        $sink = $this->redirectMessages();
+        ob_start();
+        $task->execute();
+        $printed = ob_get_clean();
+        $messages = $sink->get_messages();
+        $sink->close();
+        return [$messages, $printed];
+    }
+
+    public function test_one_learners_failure_does_not_stop_the_others_and_is_reported(): void {
+        global $DB;
+        $this->setup_course();
+        $first = $this->learner_with_plan(true);
+        $second = $this->learner_with_plan(true);
+        $third = $this->learner_with_plan(true);
+
+        // A TypeError is an Error, not an Exception: it must be caught all the same.
+        [$messages, $printed] = $this->run_task_failing_for($first, new \TypeError('Broken record'));
+
+        $this->assertEqualsCanonicalizing(
+            [(int) $second->id, (int) $third->id],
+            array_map(fn($message) => (int) $message->useridto, $messages)
+        );
+        $planid = $DB->get_field('block_studyplan_plan', 'id', ['userid' => $first->id]);
+        $this->assertStringContainsString("plan {$planid}", $printed);
+        $this->assertStringContainsString("user {$first->id}", $printed);
+        $this->assertStringContainsString('Broken record', $printed);
+        $this->assertStringContainsString('Sent 2 weekly study reminder(s).', $printed);
+        $this->assertEquals(0, $DB->get_field('block_studyplan_plan', 'lastreminded', ['userid' => $first->id]));
+    }
+
+    public function test_skips_a_hidden_course_unless_the_learner_can_see_hidden_courses(): void {
+        global $DB;
+        $this->setup_course();
+        $user = $this->learner_with_plan(true);
+        $DB->set_field('course', 'visible', 0, ['id' => $this->course->id]);
+
+        $this->assertCount(0, $this->run_task(), 'Hidden course');
+
+        $studentrole = $DB->get_field('role', 'id', ['shortname' => 'student']);
+        assign_capability('moodle/course:viewhiddencourses', CAP_ALLOW, $studentrole, \context_system::instance()->id);
+        $this->assertSame([(int) $user->id], array_map(fn($message) => (int) $message->useridto, $this->run_task()));
+    }
+
     public function test_sends_only_to_opted_in(): void {
         $this->setup_course();
         $in = $this->learner_with_plan(true);
