@@ -83,14 +83,14 @@ When someone is behind, a **Message learners who are behind** button appears on 
 2. Write your message (up to 2000 characters) and click **Send message**.
 3. You are taken back to the overview and told how many learners were messaged, and how many could not be (for example because they have blocked messages from you).
 
-The message is sent as your own private message, not from the system, so a learner's reply comes straight to you in Moodle's messages. The list of recipients is worked out again when you click Send, so it is always up to date, and in a course with separate groups it only includes learners in your groups. If you cannot see the button, ask your Moodle administrator for permission to send messages. If messaging is switched off on the site, the page says so.
+The message is sent as your own private message, not from the system, so a learner's reply comes straight to you in Moodle's messages. The list of recipients is worked out again when you click Send, so it is always up to date, and in a course with separate groups it only includes learners in your groups. If you cannot see the button, ask your Moodle administrator for permission to send messages. The button is also hidden when messaging is switched off for the whole site; if you open the message page directly, it says so.
 
 ### 7. Reusing a course
 
 Teachers often reset or copy a course for each new class. Here is what happens to study plans:
 
 - **Reset:** learners' study plans are cleared only when the reset deletes completion data or unenrols users. Moodle's reset page unenrols students by default, so an ordinary "new class" reset clears every plan, and that is intended: the old class's plans make no sense for new learners. A reset that only moves dates, or clears groups or roles, leaves plans alone. Your study times and the block's settings (such as suggested hours) are always kept.
-- **Backup, copy and restore:** your study times and suggested hours travel with the course. Learners' plans never do, because they are personal. If you restore into a course that already has the block, that course keeps its own study times.
+- **Backup, copy and restore:** your study times and suggested hours travel with the course. Learners' plans never do, because they are personal. If you import activities into a course that already has the block, the imported activities bring their study times with them, and the study times already in that course are kept.
 
 ### 8. Change the wording
 
@@ -117,7 +117,7 @@ The reminder is **off until you turn it on**. On your plan page, find **Weekly r
 - It arrives around 7am on Monday, in your own time zone, once a week.
 - It lists anything you still need to catch up on first, then this week's items with their times, the time planned for the week, how you are doing and a link to your plan.
 - You do not get one if your exam date has passed or there is nothing left in your plan.
-- No reminder is sent for a course where the tutor has hidden the block, or where your enrolment is not active.
+- No reminder is sent for a course where the tutor has hidden the block, where the course itself has been hidden, or where your enrolment is not active.
 - To stop it, untick the box and save, or turn it off in Moodle's notification preferences (**Preferences → Notifications**, "Weekly study reminder"), where you can also choose popup or email.
 
 ### Study plans on your Dashboard
@@ -175,7 +175,7 @@ Notes:
 
 - PHPUnit, phpcs and Behat run inside the web server container (`moodle-docker-compose exec webserver ...`). The PHPUnit tests need `php public/admin/tool/phpunit/cli/init.php` once, and again after each version bump.
 - phpcs is installed outside Moodle's own composer file, in `.devtools`. Moodle's coding standard is `moodle` (from `moodlehq/moodle-cs`).
-- The Grunt command runs on the host, with Node 22 (the version in Moodle's `.nvmrc`). If you change `amd/src/tick.js`, it rebuilds `amd/build/`, and the rebuilt files must be committed.
+- The Grunt command runs on the host, with Node 22 (the version in Moodle's `.nvmrc`). If you change `amd/src/tick.js` or `amd/src/print.js`, it rebuilds `amd/build/`, and the rebuilt files must be committed.
 - The Behat scenario that ticks an item is tagged `@javascript` and needs the Selenium container from moodle-docker.
 - The Behat features create learners with plans through a small data generator (`tests/generator/`), for example `the following "block_studyplan > plans" exist:`. It can also give a plan a start date some weeks ago, so a learner can be behind without changing the clock.
 
@@ -197,6 +197,7 @@ classes/output/            renderables and the renderer
 classes/privacy/           Privacy API provider
 templates/                 Mustache templates
 amd/src/tick.js            tick box -> Moodle's own completion web service -> updates the page
+amd/src/print.js           Print my plan button; opens every week while printing, however the learner prints
 cli/create_demo_course.php demo course script
 db/                        tables (install.xml), capabilities, message provider, scheduled task, events, upgrade steps
 ```
