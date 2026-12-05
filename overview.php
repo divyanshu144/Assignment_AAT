@@ -46,8 +46,11 @@ $groupid = (int) groups_get_course_group($course, true);
 $download = optional_param('download', '', PARAM_ALPHA);
 if ($download !== '') {
     $shortname = html_entity_decode(strip_tags(format_string($course->shortname, true, ['context' => $context])));
-    $filename = 'studyplan-overview-' . clean_filename($shortname) . '-'
-        . gmdate('Y-m-d', \core\di::get(\core\clock::class)->time());
+    // The date is the tutor's own today, in their timezone.
+    $today = (new \DateTimeImmutable('@' . \core\di::get(\core\clock::class)->time()))
+        ->setTimezone(\core_date::get_user_timezone_object())
+        ->format('Y-m-d');
+    $filename = 'studyplan-overview-' . clean_filename($shortname) . '-' . $today;
     \core\dataformat::download_data(
         $filename,
         $download,
