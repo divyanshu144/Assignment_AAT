@@ -19,15 +19,17 @@ namespace block_studyplan\output;
 use block_studyplan\local\overview;
 use block_studyplan\local\plan_service;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(overview_page::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(renderer::class)]
 /**
  * Tests for the class overview page's data and markup.
  *
+ * @covers \block_studyplan\output\overview_page
+ * @covers \block_studyplan\output\renderer
  * @package    block_studyplan
  * @copyright  2026 Divyanshu Charak
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(overview_page::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(renderer::class)]
 final class overview_page_test extends \advanced_testcase {
     /** @var \stdClass The course. */
     private \stdClass $course;
@@ -240,7 +242,7 @@ final class overview_page_test extends \advanced_testcase {
         $this->assertStringContainsString('No status until a plan is made', $html);
         $this->assertStringContainsString('Not booked', $html);
         // The message link's accessible name carries the learner's name.
-        $this->assertMatchesRegularExpression('/Message\s*<span class="sr-only visually-hidden">\s*Nia Noplan/', $html);
+        $this->assertMatchesRegularExpression('/Message\s*<span class="block-studyplan-srtext">\s*Nia Noplan/', $html);
     }
 
     public function test_rendered_empty_state(): void {

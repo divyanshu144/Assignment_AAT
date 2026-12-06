@@ -18,15 +18,17 @@ namespace block_studyplan;
 
 use block_studyplan\local\plan_service;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\block_studyplan::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(output\block_content::class)]
 /**
  * Tests for what the block shows on the course page.
  *
+ * @covers \block_studyplan
+ * @covers \block_studyplan\output\block_content
  * @package    block_studyplan
  * @copyright  2026 Divyanshu Charak
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(\block_studyplan::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(output\block_content::class)]
 final class block_test extends \advanced_testcase {
     /** @var \core\clock Frozen clock. */
     private \core\clock $clock;
@@ -479,7 +481,7 @@ final class block_test extends \advanced_testcase {
         $html = $this->create_dashboard_block($student)->get_content()->text;
 
         $name = preg_quote(format_string($course->fullname), '~');
-        $link = 'Create my plan<span class="sr-only visually-hidden"> ' . $name . '</span></a>';
+        $link = 'Create my plan<span class="block-studyplan-srtext"> ' . $name . '</span></a>';
         $this->assertMatchesRegularExpression('~' . $link . '~', $html);
     }
 }

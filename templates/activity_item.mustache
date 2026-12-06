@@ -17,7 +17,7 @@
 {{!
     @template block_studyplan/activity_item
 
-    One activity in a study plan: a tick box (manual completion) or an automatic status, the
+    One activity in a study plan (the caller wraps it in an <li>): a tick box (manual completion) or an automatic status, the
     activity's name as a link, its study minutes and an "Overdue" tag.
 
     The tick box is a real checkbox with a label. It is rendered disabled and the tick script enables it
@@ -64,12 +64,12 @@
         "overdue": true
     }
 }}
-<li class="block-studyplan-item d-flex flex-wrap align-items-center block-studyplan-gap-small py-2 border-bottom{{#complete}} block-studyplan-done{{/complete}}" data-cmid="{{cmid}}">
+<div class="block-studyplan-item d-flex flex-wrap align-items-center block-studyplan-gap-small py-2 border-bottom{{#complete}} block-studyplan-done{{/complete}}" data-cmid="{{cmid}}">
     {{#manual}}
         <span class="form-check m-0">
             <input type="checkbox" class="form-check-input block-studyplan-tick" id="{{tickid}}"
                 data-cmid="{{cmid}}" data-name="{{plainname}}"{{#complete}} checked{{/complete}} disabled>
-            <label class="form-check-label sr-only visually-hidden" for="{{tickid}}">{{ticklabel}}</label>
+            <label class="form-check-label block-studyplan-srtext" for="{{tickid}}">{{ticklabel}}</label>
             <span class="block-studyplan-printdone">{{#str}} done, block_studyplan {{/str}}</span>
         </span>
     {{/manual}}
@@ -85,4 +85,4 @@
     </span>
     {{#overdue}}<span class="badge bg-warning text-dark">{{#str}} overdue, block_studyplan {{/str}}</span>{{/overdue}}
     <span class="block-studyplan-minutes text-muted small">{{minutes}}</span>
-</li>
+</div>

@@ -99,15 +99,15 @@
                     <td>{{examdate}}</td>
                     <td>
                         {{#hasplan}}<span class="badge {{statusclass}}">{{statustext}}</span>{{/hasplan}}
-                        {{^hasplan}}<span aria-hidden="true">&ndash;</span><span class="sr-only visually-hidden">{{#str}} overview_nostatus, block_studyplan {{/str}}</span>{{/hasplan}}
+                        {{^hasplan}}<span aria-hidden="true">&ndash;</span><span class="block-studyplan-srtext">{{#str}} overview_nostatus, block_studyplan {{/str}}</span>{{/hasplan}}
                     </td>
                     <td>{{progress}}</td>
                     <td>
                         {{#hascompleted}}{{lastcompleted}}{{/hascompleted}}
-                        {{^hascompleted}}<span aria-hidden="true">&ndash;</span><span class="sr-only visually-hidden">{{#str}} overview_nocompleted, block_studyplan {{/str}}</span>{{/hascompleted}}
+                        {{^hascompleted}}<span aria-hidden="true">&ndash;</span><span class="block-studyplan-srtext">{{#str}} overview_nocompleted, block_studyplan {{/str}}</span>{{/hascompleted}}
                     </td>
                     <td>
-                        {{#hasmessaging}}<a href="{{messageurl}}">{{#str}} overview_message, block_studyplan {{/str}}<span class="sr-only visually-hidden"> {{fullname}}</span></a>{{/hasmessaging}}
+                        {{#hasmessaging}}<a href="{{messageurl}}">{{#str}} overview_message, block_studyplan {{/str}}<span class="block-studyplan-srtext"> {{fullname}}</span></a>{{/hasmessaging}}
                     </td>
                 </tr>
                 {{/rows}}

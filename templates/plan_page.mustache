@@ -137,7 +137,7 @@
     <section class="mb-4" aria-labelledby="studyplan-catchup-heading">
         <h2 id="studyplan-catchup-heading" class="h4">{{#str}} catchup, block_studyplan {{/str}}</h2>
         <ul class="list-unstyled mb-0">
-            {{#catchup}}{{> block_studyplan/activity_item }}{{/catchup}}
+            {{#catchup}}<li>{{> block_studyplan/activity_item }}</li>{{/catchup}}
         </ul>
     </section>
     {{/hascatchup}}
@@ -151,7 +151,7 @@
                 <span class="block-studyplan-normal text-muted">&middot; {{range}} &middot; {{planned}} &middot; <span data-region="studyplan-weekprogress" data-week="{{week}}">{{progress}}</span></span>
             </summary>
             <ul class="list-unstyled mb-0 mt-2">
-                {{#items}}{{> block_studyplan/activity_item }}{{/items}}
+                {{#items}}<li>{{> block_studyplan/activity_item }}</li>{{/items}}
             </ul>
         </details>
         {{/weeks}}
@@ -161,7 +161,7 @@
     <section class="mb-4" aria-labelledby="studyplan-new-heading">
         <h2 id="studyplan-new-heading" class="h4">{{#str}} newincourse, block_studyplan {{/str}}</h2>
         <ul class="list-unstyled mb-0">
-            {{#newactivities}}{{> block_studyplan/activity_item }}{{/newactivities}}
+            {{#newactivities}}<li>{{> block_studyplan/activity_item }}</li>{{/newactivities}}
         </ul>
     </section>
     {{/hasnewactivities}}
@@ -200,7 +200,7 @@
     </section>
     {{/canremind}}
     {{#hasplan}}
-        <div class="sr-only visually-hidden" aria-live="polite" data-region="studyplan-live"></div>
+        <div class="block-studyplan-srtext" aria-live="polite" data-region="studyplan-live"></div>
     {{/hasplan}}
 </div>
 {{#hasplan}}

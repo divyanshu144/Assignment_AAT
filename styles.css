@@ -134,3 +134,16 @@
         -webkit-print-color-adjust: exact;
     }
 }
+
+/* Text for screen readers only. Our own class, so it works the same on Bootstrap 4 (Moodle 4.5) and 5 (Moodle 5.x). */
+.block-studyplan-srtext {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}

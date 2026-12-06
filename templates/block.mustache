@@ -98,7 +98,7 @@
             <div class="block-studyplan-ring flex-shrink-0" style="--pct: {{percent}}" aria-hidden="true" data-region="studyplan-ring">
                 <span data-region="studyplan-percent">{{percent}}%</span>
             </div>
-            <span class="sr-only visually-hidden" data-region="studyplan-percenttext">{{percenttext}}</span>
+            <span class="block-studyplan-srtext" data-region="studyplan-percenttext">{{percenttext}}</span>
             <div>
                 <span class="badge {{statusclass}}" data-region="studyplan-status" data-statusclass="{{statusclass}}">{{statustext}}</span>
                 {{#examline}}<div class="small">{{examline}}</div>{{/examline}}
@@ -120,12 +120,12 @@
         {{#hasupnext}}
             <h4 class="h6 mb-1">{{#str}} upnext, block_studyplan {{/str}}</h4>
             <ul class="list-unstyled mb-2">
-                {{#upnext}}{{> block_studyplan/activity_item }}{{/upnext}}
+                {{#upnext}}<li>{{> block_studyplan/activity_item }}</li>{{/upnext}}
             </ul>
         {{/hasupnext}}
         {{/hasactivities}}
         <a class="btn btn-secondary btn-sm" href="{{planurl}}">{{#str}} openplan, block_studyplan {{/str}}</a>
-        <div class="sr-only visually-hidden" aria-live="polite" data-region="studyplan-live"></div>
+        <div class="block-studyplan-srtext" aria-live="polite" data-region="studyplan-live"></div>
     {{/hasplan}}
 </div>
 {{#hasplan}}

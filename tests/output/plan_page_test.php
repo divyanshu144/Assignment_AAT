@@ -18,14 +18,15 @@ namespace block_studyplan\output;
 
 use block_studyplan\local\plan_service;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(plan_page::class)]
 /**
  * Tests for the data the full-plan page hands to its template.
  *
+ * @covers \block_studyplan\output\plan_page
  * @package    block_studyplan
  * @copyright  2026 Divyanshu Charak
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(plan_page::class)]
 final class plan_page_test extends \advanced_testcase {
     /**
      * A London student in a course with a few manually completed activities, clock frozen on Wed 9 Dec 2026.
@@ -210,7 +211,7 @@ final class plan_page_test extends \advanced_testcase {
         $page = new plan_page($course, $service->summary($student->id), '<form id="settings"></form>');
         $html = $PAGE->get_renderer('block_studyplan')->render($page);
 
-        $this->assertSame(1, preg_match_all('/<li class="[^"]*\\bblock-studyplan-done\\b[^"]*"/', $html));
+        $this->assertSame(1, preg_match_all('/<div class="[^"]*\\bblock-studyplan-done\\b[^"]*"/', $html));
         $this->assertSame(3, substr_count($html, '<span class="block-studyplan-printdone">Done</span>'));
     }
 

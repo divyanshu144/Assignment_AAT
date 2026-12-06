@@ -65,7 +65,7 @@
                         {{#hasnext}}<div class="small text-muted">{{{nexttext}}}</div>{{/hasnext}}
                     {{/hasplan}}
                     {{^hasplan}}
-                        <div><a class="btn btn-primary btn-sm mt-1" href="{{url}}">{{#str}} createplan, block_studyplan {{/str}}<span class="sr-only visually-hidden"> {{{name}}}</span></a></div>
+                        <div><a class="btn btn-primary btn-sm mt-1" href="{{url}}">{{#str}} createplan, block_studyplan {{/str}}<span class="block-studyplan-srtext"> {{{name}}}</span></a></div>
                     {{/hasplan}}
                 </li>
             {{/courses}}
