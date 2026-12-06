@@ -24,7 +24,7 @@ ALFEE's bookkeeping courses are one long course page each (about 70 activities a
 3. Fill the weeks in order. An activity goes into the current week if it fits, or if the week is still empty (so one very long activity gets a week of its own). Otherwise it moves to the next week.
 4. Save the plan and one row per activity with its week.
 
-Each time the page is viewed, progress is worked out from live completion data. **Behind** means unfinished activities from past weeks. **Ahead** means finished activities from future weeks. The projected finish date uses the same filling rule from today, and is compared with the exam date to say how many hours a week would get the learner there.
+Each time the page is viewed, progress is worked out from live completion data. The percentage is weighted by study time (minutes done out of minutes in the plan), not by number of activities, so a two-hour mock exam counts for more than a ten-minute link. It can therefore differ from Moodle's own course progress, which counts activities; the wording says "of your study time done" to make that clear. **Behind** means unfinished activities from past weeks. **Ahead** means finished activities from future weeks. The projected finish date uses the same filling rule from today, and is compared with the exam date to say how many hours a week would get the learner there.
 
 ## Code structure
 

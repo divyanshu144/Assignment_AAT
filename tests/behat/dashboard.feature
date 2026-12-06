@@ -41,7 +41,7 @@ Feature: A learner sees their study plans on the Dashboard
     And I press "Create my plan"
     And I am on the "My courses" page
     And I follow "Dashboard"
-    Then I should see "0% of your plan complete" in the "My Study Plan" "block"
+    Then I should see "0% of your study time done" in the "My Study Plan" "block"
     And I should see "On track" in the "My Study Plan" "block"
     And I should see "Next: Notes 1" in the "My Study Plan" "block"
     And I should not see "Create my plan" in the "My Study Plan" "block"
@@ -55,7 +55,7 @@ Feature: A learner sees their study plans on the Dashboard
     When I add the "My Study Plan" block
     Then I should see "Course 1" in the "My Study Plan" "block"
     And I should see "2 tasks behind" in the "My Study Plan" "block"
-    And I should see "0% of your plan complete" in the "My Study Plan" "block"
+    And I should see "0% of your study time done" in the "My Study Plan" "block"
     And I should see "Next: Notes 1" in the "My Study Plan" "block"
     And I should not see "Create my plan" in the "My Study Plan" "block"
     When I click on "Course 1" "link" in the "My Study Plan" "block"

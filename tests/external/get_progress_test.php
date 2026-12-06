@@ -84,7 +84,7 @@ final class get_progress_test extends \advanced_testcase {
         $result = $this->call((int) $course->id);
 
         $this->assertSame(0, $result['percent']);
-        $this->assertSame('0% of your plan complete', $result['percenttext']);
+        $this->assertSame('0% of your study time done', $result['percenttext']);
         $this->assertSame('On track', $result['statustext']);
         $this->assertSame('bg-primary text-white', $result['statusclass']);
         $this->assertSame(4, $result['remaining']);
@@ -137,7 +137,7 @@ final class get_progress_test extends \advanced_testcase {
         $result = $this->call((int) $course->id);
 
         $this->assertSame(25, $result['percent']);
-        $this->assertSame('25% of your plan complete', $result['percenttext']);
+        $this->assertSame('25% of your study time done', $result['percenttext']);
         $this->assertSame(3, $result['remaining']);
 
         $this->complete_activities($course, $learner, 4);

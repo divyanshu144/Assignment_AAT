@@ -123,7 +123,7 @@ final class dashboard_test extends \advanced_testcase {
 
         $this->assertTrue($row['hasplan']);
         $this->assertSame(0, $row['percent']);
-        $this->assertSame('0% of your plan complete', $row['percenttext']);
+        $this->assertSame('0% of your study time done', $row['percenttext']);
         $this->assertSame('On track', $row['statustext']);
         $this->assertNotSame('', $row['statusclass']);
         $this->assertSame('First notes', $row['nexttext']);

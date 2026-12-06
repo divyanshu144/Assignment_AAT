@@ -95,7 +95,7 @@ Activities that complete automatically (for example a quiz marked "pass to compl
 
 ### 5. Check on the class
 
-Click **Class overview** in the block. For each learner you can see whether they have a plan, their exam date, their status ("On track", "2 tasks behind", "1 task ahead"), how much they have done, when they last finished something, and a **Message** link.
+Click **Class overview** in the block. For each learner you can see whether they have a plan, their exam date, their status ("On track", "2 tasks behind", "1 task ahead"), how much of their study time they have done (weighted by your study times, so it can differ from Moodle's own activity count), when they last finished something, and a **Message** link.
 
 Use the buttons at the top to show **All**, **Behind** or **No plan yet**. Learners who are furthest behind are listed first. If your course uses separate groups, you only see learners in your own groups, and a group picker appears at the top of the page.
 
@@ -128,7 +128,7 @@ All the words learners see are stored in language strings. To change them withou
 
 1. On the course page, find **My Study Plan** and click **Create my plan**. The block is in the right-hand block drawer, which Moodle closes by default for new users: open it with the drawer button at the top right of the page.
 2. Choose your exam date, or tick **I haven't booked my exam yet**, then say how many hours you can study each week and click **Create my plan**. You can change these at any time.
-3. The block now shows a progress ring, whether you are on track, and **Up next**: your next three things to do. Tick an item when you finish it. The page tells you ("Marked Notes 1 as done.") and your course page shows it as done too.
+3. The block now shows a progress ring, whether you are on track, and **Up next**: your next three things to do. The ring shows how much of your study time is done, so a two-hour mock exam counts for more than a ten-minute link. That is why it can differ from the percentage Moodle shows on its course list, which counts activities. Tick an item when you finish it. The page tells you ("Marked Notes 1 as done.") and your course page shows it as done too.
 4. Click **Open my full plan** to see every week. Earlier weeks fold away into a one-line summary (for example "2 of 2 done"), this week and the weeks ahead are open, and anything you have not finished from earlier weeks is listed again under **Catch up**.
 5. If you fall behind, the block and your plan page show a short, encouraging line, for example "To catch up, re-plan from today, or study about 6h a week until your exam." (The hours part is left out if you have not booked an exam.) Click **Re-plan from today** to start a fresh plan from today. The same button is there if your exam date or hours change. Anything you have already done stays done.
 

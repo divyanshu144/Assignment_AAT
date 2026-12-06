@@ -104,7 +104,7 @@ final class block_test extends \advanced_testcase {
 
         $this->assertStringContainsString('block-studyplan-ring', $html);
         $this->assertStringContainsString('--pct: 0', $html);
-        $this->assertStringContainsString('0% of your plan complete', $html);
+        $this->assertStringContainsString('0% of your study time done', $html);
         $this->assertStringContainsString('On track', $html);
         $this->assertStringContainsString('Exam in 12 weeks', $html);
         $this->assertStringContainsString('About 50m still to do this week', $html);
@@ -196,7 +196,7 @@ final class block_test extends \advanced_testcase {
         $html = $this->content($course);
 
         $this->assertStringContainsString('All done. Brilliant work!', $html);
-        $this->assertStringContainsString('100% of your plan complete', $html);
+        $this->assertStringContainsString('100% of your study time done', $html);
         $this->assertStringNotContainsString('Up next', $html);
     }
 
@@ -365,7 +365,7 @@ final class block_test extends \advanced_testcase {
         $this->assertStringContainsString(format_string($course->fullname), $html);
         $this->assertStringContainsString('/blocks/studyplan/plan.php?courseid=' . $course->id, $html);
         $this->assertStringContainsString('3 tasks behind', $html);
-        $this->assertStringContainsString('0% of your plan complete', $html);
+        $this->assertStringContainsString('0% of your study time done', $html);
         $this->assertStringContainsString('Next: ', $html);
         $this->assertStringNotContainsString('Create my plan', $html);
         $this->assertStringNotContainsString('block-studyplan-tick', $html);
