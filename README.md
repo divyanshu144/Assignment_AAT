@@ -1,6 +1,6 @@
 # Study Plan block (`block_studyplan`)
 
-![CI](https://github.com/divyanshu144/moodle-block_studyplan/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/divyanshu144/Assignment_AAT/actions/workflows/ci.yml/badge.svg)
 
 A Moodle block that gives every learner a personal, week-by-week study plan for a course.
 
