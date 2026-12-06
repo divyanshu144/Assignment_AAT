@@ -209,6 +209,8 @@ Notes:
 
 ## Code layout
 
+Why it is built this way: see [docs/design.md](docs/design.md).
+
 ```
 block_studyplan.php        the block (course page: learner or teacher view; Dashboard: list of courses)
 plan.php                   learner's full plan, settings form, Re-plan, weekly reminder switch, Print
@@ -254,6 +256,17 @@ Permissions: `block/studyplan:plan` (students), `block/studyplan:managetimes` (e
 6. **Tutor alerts:** an optional notification when a learner falls a set number of tasks behind (today the overview is something tutors check themselves, and tutors can message the learners who are behind).
 7. **Sequentially locked courses:** include visible-but-locked activities in the plan, not just unlocked ones.
 8. **Moodle mobile app** support.
+
+## How this was built
+
+I built this with an AI coding assistant (Claude Code), using a disciplined process:
+
+- **Research first.** I explored ALFEE's live courses as a learner and wrote down the pain points before designing anything.
+- **Spec, then plan, then small tasks.** A written design was agreed first. It was then split into small tasks, and each task was built and reviewed separately before the next one started.
+- **Test-driven.** New logic came with tests: 249 PHPUnit tests and 37 Behat browser scenarios, including automated accessibility scans.
+- **Checked on two Moodle versions.** Everything was tested on Moodle 4.5 and 5.3, and GitHub Actions runs the same checks on both.
+
+I made the product decisions, reviewed the changes and tested them in the browser. The design decisions and trade-offs are summarised in [docs/design.md](docs/design.md).
 
 ## Licence
 
