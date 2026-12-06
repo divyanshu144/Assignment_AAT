@@ -20,14 +20,15 @@ use block_studyplan\local\plan_repository;
 use block_studyplan\local\plan_service;
 use block_studyplan\local\times_repository;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(observer::class)]
 /**
  * Tests that plan data is cleaned up when a course or an activity is deleted.
  *
+ * @covers \block_studyplan\observer
  * @package    block_studyplan
  * @copyright  2026 Divyanshu Charak
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(observer::class)]
 final class observer_test extends \advanced_testcase {
     /**
      * A course with two manually completed pages, one enrolled learner, a plan and a study time for each page.

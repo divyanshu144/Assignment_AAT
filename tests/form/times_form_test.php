@@ -19,15 +19,17 @@ namespace block_studyplan\form;
 use block_studyplan\local\activity_source;
 use block_studyplan\local\times_repository;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(times_form::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(type_form::class)]
 /**
  * Tests for the study times forms.
  *
+ * @covers \block_studyplan\form\times_form
+ * @covers \block_studyplan\form\type_form
  * @package    block_studyplan
  * @copyright  2026 Divyanshu Charak
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(times_form::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(type_form::class)]
 final class times_form_test extends \advanced_testcase {
     /**
      * A course with a mix of tracked and untracked activities.

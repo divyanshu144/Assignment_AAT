@@ -16,15 +16,17 @@
 
 namespace block_studyplan\local;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(plan_repository::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(times_repository::class)]
 /**
  * Tests for the study plan and tutor times repositories.
  *
+ * @covers \block_studyplan\local\plan_repository
+ * @covers \block_studyplan\local\times_repository
  * @package    block_studyplan
  * @copyright  2026 Divyanshu Charak
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(plan_repository::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(times_repository::class)]
 final class repositories_test extends \advanced_testcase {
     public function test_get_returns_null_when_no_plan(): void {
         $this->resetAfterTest();

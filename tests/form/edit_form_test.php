@@ -18,14 +18,15 @@ namespace block_studyplan\form;
 
 use block_studyplan\local\plan_service;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\block_studyplan_edit_form::class)]
 /**
  * Tests for the block settings form (suggested hours per week).
  *
+ * @covers \block_studyplan_edit_form
  * @package    block_studyplan
  * @copyright  2026 Divyanshu Charak
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(\block_studyplan_edit_form::class)]
 final class edit_form_test extends \advanced_testcase {
     /**
      * Build the block settings form for a Study Plan block on a course page.

@@ -18,14 +18,15 @@ namespace block_studyplan\external;
 
 use block_studyplan\local\plan_service;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(get_progress::class)]
 /**
  * Tests for the progress web service the tick boxes use to update the page in place.
  *
+ * @covers \block_studyplan\external\get_progress
  * @package    block_studyplan
  * @copyright  2026 Divyanshu Charak
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(get_progress::class)]
 final class get_progress_test extends \advanced_testcase {
     /** @var \core\clock Frozen clock. */
     private \core\clock $clock;

@@ -26,19 +26,23 @@ global $CFG;
 require_once($CFG->dirroot . '/backup/util/includes/backup_includes.php');
 require_once($CFG->dirroot . '/backup/util/includes/restore_includes.php');
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\backup_studyplan_block_task::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\backup_studyplan_block_structure_step::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\restore_studyplan_block_task::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\restore_studyplan_block_structure_step::class)]
 /**
  * Tests that a course backup, restore and copy carry the tutor's study times but never learner plans.
  *
  * Course copy runs through the same backup and restore tasks, so these tests cover it too.
  *
+ * @covers \backup_studyplan_block_task
+ * @covers \backup_studyplan_block_structure_step
+ * @covers \restore_studyplan_block_task
+ * @covers \restore_studyplan_block_structure_step
  * @package    block_studyplan
  * @copyright  2026 Divyanshu Charak
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(\backup_studyplan_block_task::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(\backup_studyplan_block_structure_step::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(\restore_studyplan_block_task::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(\restore_studyplan_block_structure_step::class)]
 final class backup_restore_test extends \advanced_testcase {
     /**
      * A course with the block, two manually completed pages with study times, and a learner with a plan.

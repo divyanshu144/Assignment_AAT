@@ -16,15 +16,17 @@
 
 namespace block_studyplan\local;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(dashboard::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(course_block::class)]
 /**
  * Tests for the Dashboard's list of the user's study plans.
  *
+ * @covers \block_studyplan\local\dashboard
+ * @covers \block_studyplan\local\course_block
  * @package    block_studyplan
  * @copyright  2026 Divyanshu Charak
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(dashboard::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(course_block::class)]
 final class dashboard_test extends \advanced_testcase {
     /** @var \core\clock Frozen clock. */
     private \core\clock $clock;

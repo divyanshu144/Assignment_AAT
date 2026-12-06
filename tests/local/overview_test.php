@@ -16,14 +16,15 @@
 
 namespace block_studyplan\local;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(overview::class)]
 /**
  * Tests for the class overview rows.
  *
+ * @covers \block_studyplan\local\overview
  * @package    block_studyplan
  * @copyright  2026 Divyanshu Charak
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(overview::class)]
 final class overview_test extends \advanced_testcase {
     /** @var \core\clock Frozen clock. */
     private \core\clock $clock;

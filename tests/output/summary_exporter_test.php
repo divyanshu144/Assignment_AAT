@@ -18,14 +18,15 @@ namespace block_studyplan\output;
 
 use block_studyplan\local\plan_service;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(summary_exporter::class)]
 /**
  * Tests for the wording shared by the block and the full-plan page.
  *
+ * @covers \block_studyplan\output\summary_exporter
  * @package    block_studyplan
  * @copyright  2026 Divyanshu Charak
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(summary_exporter::class)]
 final class summary_exporter_test extends \advanced_testcase {
     /** @var \core\clock Frozen clock. */
     private \core\clock $clock;

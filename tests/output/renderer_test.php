@@ -16,14 +16,15 @@
 
 namespace block_studyplan\output;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(renderer::class)]
 /**
  * Tests for the study plan renderer helpers.
  *
+ * @covers \block_studyplan\output\renderer
  * @package    block_studyplan
  * @copyright  2026 Divyanshu Charak
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(renderer::class)]
 final class renderer_test extends \advanced_testcase {
     /**
      * Minutes read as hours and minutes.

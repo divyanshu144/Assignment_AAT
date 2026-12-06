@@ -16,14 +16,15 @@
 
 namespace block_studyplan\local;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(reminder::class)]
 /**
  * Tests for when a weekly reminder is due.
  *
+ * @covers \block_studyplan\local\reminder
  * @package    block_studyplan
  * @copyright  2026 Divyanshu Charak
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(reminder::class)]
 final class reminder_test extends \advanced_testcase {
     /**
      * A timestamp for a wall-clock time in a timezone.

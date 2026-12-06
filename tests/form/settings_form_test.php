@@ -16,14 +16,15 @@
 
 namespace block_studyplan\form;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(settings_form::class)]
 /**
  * Tests for the study plan settings form validation.
  *
+ * @covers \block_studyplan\form\settings_form
  * @package    block_studyplan
  * @copyright  2026 Divyanshu Charak
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(settings_form::class)]
 final class settings_form_test extends \advanced_testcase {
     /** @var int Frozen "now": Wed 9 Dec 2026 10:00 London time. */
     private int $now;

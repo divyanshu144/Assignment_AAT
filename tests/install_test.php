@@ -16,14 +16,15 @@
 
 namespace block_studyplan;
 
+#[\PHPUnit\Framework\Attributes\CoversNothing]
 /**
  * Tests that the plugin installs its tables and capabilities.
  *
+ * @coversNothing
  * @package    block_studyplan
  * @copyright  2026 Divyanshu Charak
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[\PHPUnit\Framework\Attributes\CoversNothing]
 final class install_test extends \advanced_testcase {
     /**
      * The three plugin tables are created on install.

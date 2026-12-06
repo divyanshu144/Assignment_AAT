@@ -19,15 +19,17 @@ namespace block_studyplan\task;
 use block_studyplan\local\plan_repository;
 use block_studyplan\local\plan_service;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(send_weekly_reminders::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\block_studyplan\local\reminder::class)]
 /**
  * Tests for the scheduled task that sends the weekly reminders.
  *
+ * @covers \block_studyplan\task\send_weekly_reminders
+ * @covers \block_studyplan\local\reminder
  * @package    block_studyplan
  * @copyright  2026 Divyanshu Charak
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(send_weekly_reminders::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(\block_studyplan\local\reminder::class)]
 final class send_weekly_reminders_test extends \advanced_testcase {
     /** @var \stdClass The course. */
     private \stdClass $course;

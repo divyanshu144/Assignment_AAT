@@ -16,15 +16,17 @@
 
 namespace block_studyplan\local;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(activity_source::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(activity::class)]
 /**
  * Tests for reading a course's activities and completion for the study plan.
  *
+ * @covers \block_studyplan\local\activity_source
+ * @covers \block_studyplan\local\activity
  * @package    block_studyplan
  * @copyright  2026 Divyanshu Charak
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(activity_source::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(activity::class)]
 final class activity_source_test extends \advanced_testcase {
     /**
      * Create a course with completion enabled and an enrolled student.

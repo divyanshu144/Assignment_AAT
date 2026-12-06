@@ -18,15 +18,17 @@ namespace block_studyplan\local;
 
 use block_studyplan\form\message_form;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(messenger::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(message_form::class)]
 /**
  * Tests for messaging the learners who are behind.
  *
+ * @covers \block_studyplan\local\messenger
+ * @covers \block_studyplan\form\message_form
  * @package    block_studyplan
  * @copyright  2026 Divyanshu Charak
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(messenger::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(message_form::class)]
 final class messenger_test extends \advanced_testcase {
     /** @var \stdClass The course. */
     private \stdClass $course;

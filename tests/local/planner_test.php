@@ -16,14 +16,15 @@
 
 namespace block_studyplan\local;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(planner::class)]
 /**
  * Tests for the pure study plan scheduling and tracking maths.
  *
+ * @covers \block_studyplan\local\planner
  * @package    block_studyplan
  * @copyright  2026 Divyanshu Charak
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(planner::class)]
 final class planner_test extends \basic_testcase {
     /**
      * Timestamp of a local time in Europe/London.
