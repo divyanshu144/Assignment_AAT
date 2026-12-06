@@ -109,18 +109,19 @@ Feature: A learner makes a study plan and works through it
 
   @javascript
   Scenario: Ticking an item on the plan page updates the week line without reloading
+    # 10 hours a week, so all four 20-minute pages fit in week one even when the test runs on a Sunday.
     Given the following "block_studyplan > plans" exist:
       | course | user     | hours |
-      | C1     | student1 | 5     |
+      | C1     | student1 | 10    |
     And I am on the "Course 1" course page logged in as student1
     And I click on "Open my full plan" "link" in the "My Study Plan" "block"
     And I should see "0 of 4 done" in the "[data-region='studyplan-weekprogress']" "css_element"
     And I should see "About 1h 20m still to do this week" in the "[data-region='studyplan-thisweek']" "css_element"
-    And I should see "At 5h a week you'll finish around" in the "[data-region='studyplan-readiness']" "css_element"
+    And I should see "At 10h a week you'll finish around" in the "[data-region='studyplan-readiness']" "css_element"
     When I click on "Mark Notes 1 as done" "checkbox"
     Then I should see "1 of 4 done" in the "[data-region='studyplan-weekprogress']" "css_element"
     And I should see "About 1h still to do this week" in the "[data-region='studyplan-thisweek']" "css_element"
-    And I should see "At 5h a week you'll finish around" in the "[data-region='studyplan-readiness']" "css_element"
+    And I should see "At 10h a week you'll finish around" in the "[data-region='studyplan-readiness']" "css_element"
     When I click on "Mark Notes 2 as done" "checkbox"
     And I click on "Mark Notes 3 as done" "checkbox"
     And I click on "Mark Notes 4 as done" "checkbox"
@@ -130,7 +131,7 @@ Feature: A learner makes a study plan and works through it
     When I click on "Mark Notes 4 as done" "checkbox"
     Then I should see "3 of 4 done" in the "[data-region='studyplan-weekprogress']" "css_element"
     And I should see "About 20m still to do this week" in the "[data-region='studyplan-thisweek']" "css_element"
-    And I should see "At 5h a week you'll finish around" in the "[data-region='studyplan-readiness']" "css_element"
+    And I should see "At 10h a week you'll finish around" in the "[data-region='studyplan-readiness']" "css_element"
 
   Scenario: A learner who is behind sees catch-up help and re-plans from the block
     Given the following "block_studyplan > plans" exist:

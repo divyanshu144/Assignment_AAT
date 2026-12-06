@@ -240,7 +240,12 @@ const handleChange = async(box) => {
         return;
     }
     showProgress(progress);
-    const suffix = progress.remaining === 0 ? '_left_none' : (progress.remaining === 1 ? '_left_one' : '_left');
+    let suffix = '_left';
+    if (progress.remaining === 0) {
+        suffix = '_left_none';
+    } else if (progress.remaining === 1) {
+        suffix = '_left_one';
+    }
     await announceString(box, prefix + suffix, {name: box.dataset.name, left: progress.remaining});
 };
 
