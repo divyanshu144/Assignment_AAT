@@ -19,7 +19,8 @@ namespace block_studyplan\local;
 use block_studyplan\output\summary_exporter;
 
 /**
- * The learner's study plans across their courses, for the Dashboard.
+ * The learner's study plans across their courses, for the Dashboard, and the class summaries for the courses a
+ * tutor teaches.
  *
  * Lists the courses a user is actively studying where the Study Plan is on offer: the course is visible to
  * them, they hold block/studyplan:plan, and the teacher has a Study Plan block there that is not hidden.
@@ -58,6 +59,48 @@ final class dashboard {
         usort($rows, static function (array $a, array $b): int {
             return [!$a['behind'], $a['examdate'] ?? PHP_INT_MAX, \core_text::strtolower($a['coursename'])]
                 <=> [!$b['behind'], $b['examdate'] ?? PHP_INT_MAX, \core_text::strtolower($b['coursename'])];
+        });
+        return $rows;
+    }
+
+    /**
+     * One row per course the signed-in user teaches with a Study Plan: courses they are enrolled in but not
+     * studying, where they may view the class overview and the block is not hidden.
+     *
+     * The counts follow the same group rules as the class overview, so they are worked out for the signed-in
+     * user. Ordered by the number behind (most first), then by course name. Each row has courseid, coursename
+     * (formatted), url (the class overview), learners, plans and behind.
+     *
+     * @return array[]
+     */
+    public static function teaching_rows(): array {
+        global $USER;
+        $rows = [];
+        foreach (enrol_get_users_courses((int) $USER->id, true) as $course) {
+            $context = \context_course::instance($course->id);
+            if (
+                !($course->visible || has_capability('moodle/course:viewhiddencourses', $context))
+                || is_enrolled($context, $USER, 'block/studyplan:plan', true)
+                || !has_capability('block/studyplan:viewreports', $context)
+                || !course_block::is_visible((int) $course->id)
+            ) {
+                continue;
+            }
+            $course = get_course($course->id);
+            // All the groups the tutor may see (only their own in a separate-groups course).
+            $counts = overview::plan_counts($course, 0);
+            $rows[] = [
+                'courseid' => (int) $course->id,
+                'coursename' => format_string($course->fullname, true, ['context' => $context]),
+                'url' => (new \moodle_url('/blocks/studyplan/overview.php', ['courseid' => $course->id]))->out(false),
+                'learners' => $counts['learners'],
+                'plans' => $counts['plans'],
+                'behind' => $counts['behind'],
+            ];
+        }
+        usort($rows, static function (array $a, array $b): int {
+            return [-$a['behind'], \core_text::strtolower($a['coursename'])]
+                <=> [-$b['behind'], \core_text::strtolower($b['coursename'])];
         });
         return $rows;
     }

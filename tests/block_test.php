@@ -219,13 +219,29 @@ final class block_test extends \advanced_testcase {
 
         $html = $this->content($course);
 
-        $this->assertStringContainsString('2 learners have a plan', $html);
+        $this->assertStringContainsString('2 of 2 learners have a plan', $html);
         $this->assertStringContainsString('1 is behind', $html);
         $this->assertStringContainsString('Class overview', $html);
         $this->assertStringContainsString('/blocks/studyplan/overview.php?courseid=' . $course->id, $html);
         $this->assertStringContainsString('Set study times', $html);
         $this->assertStringContainsString('/blocks/studyplan/times.php?courseid=' . $course->id, $html);
         $this->assertStringNotContainsString('Create my plan', $html);
+    }
+
+    public function test_title_is_my_study_plan_for_learners_and_class_study_plans_for_tutors(): void {
+        [$course, $student] = $this->setup_course();
+        $teacher = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($teacher->id, $course->id, 'editingteacher');
+
+        $this->setUser($student);
+        $block = $this->create_block($course);
+        $block->get_content();
+        $this->assertSame('My Study Plan', $block->title);
+
+        $this->setUser($teacher);
+        $block = $this->create_block($course);
+        $block->get_content();
+        $this->assertSame('Class Study Plans', $block->title);
     }
 
     public function test_teacher_counts_follow_the_overview_group_rules(): void {
@@ -253,7 +269,8 @@ final class block_test extends \advanced_testcase {
 
         $html = $this->content($course);
 
-        $this->assertStringContainsString('2 learners have a plan', $html);
+        // Only group A's two learners count: the class size follows the same group rules.
+        $this->assertStringContainsString('2 of 2 learners have a plan', $html);
         $this->assertStringContainsString('2 are behind', $html);
     }
 
@@ -266,7 +283,7 @@ final class block_test extends \advanced_testcase {
 
         $html = $this->content($course);
 
-        $this->assertStringContainsString('0 learners have a plan', $html);
+        $this->assertStringContainsString('0 of 1 learner has a plan', $html);
         $this->assertStringContainsString('Class overview', $html);
         $this->assertStringNotContainsString('Set study times', $html);
     }
@@ -370,6 +387,50 @@ final class block_test extends \advanced_testcase {
         $this->assertStringNotContainsString('Create my plan', $html);
         $this->assertStringNotContainsString('block-studyplan-tick', $html);
         $this->assertStringNotContainsString('type="checkbox"', $html);
+    }
+
+    public function test_dashboard_for_a_tutor_shows_class_study_plans(): void {
+        [$course, $student] = $this->setup_course();
+        $gen = $this->getDataGenerator();
+        $gen->create_block('studyplan', ['parentcontextid' => \context_course::instance($course->id)->id]);
+        (new plan_service($course))->create_or_replan((int) $student->id, null, 300);
+        $this->clock->bump(8 * DAYSECS);
+        $tutor = $gen->create_user();
+        $gen->enrol_user($tutor->id, $course->id, 'editingteacher');
+        $this->setUser($tutor);
+
+        $block = $this->create_dashboard_block($tutor);
+        $html = $block->get_content()->text;
+
+        $this->assertSame('Class Study Plans', $block->title);
+        $this->assertStringContainsString(format_string($course->fullname), $html);
+        $this->assertStringContainsString('/blocks/studyplan/overview.php?courseid=' . $course->id, $html);
+        $this->assertStringContainsString('1 of 1 learner has a plan', $html);
+        $this->assertStringContainsString('1 is behind', $html);
+        $this->assertStringNotContainsString('Courses you teach', $html);
+        $this->assertStringNotContainsString("courses you're studying", $html);
+    }
+
+    public function test_dashboard_for_someone_who_studies_and_teaches_shows_both_lists(): void {
+        [$studied, $student] = $this->setup_course();
+        $gen = $this->getDataGenerator();
+        $taught = $gen->create_course(['fullname' => 'Taught course', 'enablecompletion' => 1]);
+        foreach ([$studied, $taught] as $course) {
+            $gen->create_block('studyplan', ['parentcontextid' => \context_course::instance($course->id)->id]);
+        }
+        $gen->enrol_user($student->id, $taught->id, 'editingteacher');
+        $this->setUser($student);
+
+        $block = $this->create_dashboard_block($student);
+        $html = $block->get_content()->text;
+
+        $this->assertSame('My Study Plan', $block->title);
+        $this->assertStringContainsString('Create my plan', $html);
+        $this->assertStringContainsString('Courses you teach', $html);
+        $this->assertStringContainsString('Taught course', $html);
+        // Nobody is enrolled to learn in the taught course yet.
+        $this->assertStringContainsString('No learners yet', $html);
+        $this->assertStringNotContainsString('are behind', $html);
     }
 
     public function test_dashboard_invites_a_plan_for_a_course_without_one(): void {

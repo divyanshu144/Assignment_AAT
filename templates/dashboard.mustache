@@ -18,12 +18,16 @@
 
     The Study Plan block on the Dashboard: one list item per course the user is studying, linking to the
     full plan, with progress in words, the status in words and the next thing to do (or an invitation to
-    make a plan). There are no tick boxes here: ticking stays in the course.
+    make a plan). There are no tick boxes here: ticking stays in the course. For a tutor, one list item per
+    course they teach, with how many of its learners have a plan and how many are behind, linking to the class
+    overview. Someone who both studies and teaches sees both lists, the second under a heading.
 
     Context variables required for this template:
     * hascourses - Whether there is anything to list
     * courses - The courses: name, url, hasplan, percenttext, statustext, statusclass, hasnext, nexttext. The name
       and nexttext are already formatted (escaped) by format_string(), so they are output unescaped.
+    * hasteaching, teachingheading - Whether there are courses the user teaches, and whether to head that list
+    * teaching - The courses the user teaches: name (formatted, output unescaped), url, plans, behind, showbehind
 
     Example context (json):
     {
@@ -45,13 +49,24 @@
                 "hasplan": false,
                 "hasnext": false
             }
+        ],
+        "hasteaching": true,
+        "teachingheading": true,
+        "teaching": [
+            {
+                "name": "AAT Bookkeeping Level 2",
+                "url": "https://example.com/blocks/studyplan/overview.php?courseid=2",
+                "plans": "12 of 15 learners have a plan",
+                "behind": "3 are behind",
+                "showbehind": true
+            }
         ]
     }
 }}
 <div class="block-studyplan-dashboard">
-    {{^hascourses}}
+    {{^hascourses}}{{^hasteaching}}
         <p class="mb-0">{{#str}} dashboard_none, block_studyplan {{/str}}</p>
-    {{/hascourses}}
+    {{/hasteaching}}{{/hascourses}}
     {{#hascourses}}
         <ul class="list-unstyled mb-0">
             {{#courses}}
@@ -71,4 +86,15 @@
             {{/courses}}
         </ul>
     {{/hascourses}}
+    {{#hasteaching}}
+        {{#teachingheading}}<h4 class="h6 mt-3 mb-2">{{#str}} dashboard_teaching, block_studyplan {{/str}}</h4>{{/teachingheading}}
+        <ul class="list-unstyled mb-0">
+            {{#teaching}}
+                <li class="mb-3">
+                    <a href="{{url}}" class="block-studyplan-bold">{{{name}}}</a>
+                    <div class="small">{{plans}}{{#showbehind}} &middot; {{behind}}{{/showbehind}}</div>
+                </li>
+            {{/teaching}}
+        </ul>
+    {{/hasteaching}}
 </div>

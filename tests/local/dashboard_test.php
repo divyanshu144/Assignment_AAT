@@ -252,4 +252,89 @@ final class dashboard_test extends \advanced_testcase {
 
         $this->assertSame([], dashboard::rows((int) $user->id));
     }
+
+    public function test_teaching_rows_list_taught_courses_with_class_counts(): void {
+        $this->setup_site();
+        $gen = $this->getDataGenerator();
+        $tutor = $gen->create_user();
+        $quiet = $this->create_course('B quiet course');
+        $busy = $this->create_course('A busy course');
+        $studied = $this->create_course('Studied course');
+        $gen->enrol_user($tutor->id, $quiet->id, 'editingteacher');
+        $gen->enrol_user($tutor->id, $busy->id, 'teacher');
+        $gen->enrol_user($tutor->id, $studied->id, 'student');
+        foreach (['ontrack' => 0, 'behind' => 2] as $weeksago) {
+            $learner = $gen->create_user();
+            $gen->enrol_user($learner->id, $busy->id, 'student');
+            $this->create_plan($busy, $learner, $weeksago);
+        }
+        $this->setUser($tutor);
+
+        $rows = dashboard::teaching_rows();
+
+        // The course with someone behind comes first; the course they study is not listed.
+        $this->assertSame(['A busy course', 'B quiet course'], array_column($rows, 'coursename'));
+        $this->assertSame(2, $rows[0]['learners']);
+        $this->assertSame(2, $rows[0]['plans']);
+        $this->assertSame(1, $rows[0]['behind']);
+        $this->assertStringContainsString('/blocks/studyplan/overview.php?courseid=' . $busy->id, $rows[0]['url']);
+        $this->assertSame(0, $rows[1]['learners']);
+        $this->assertSame(0, $rows[1]['plans']);
+        $this->assertSame(0, $rows[1]['behind']);
+    }
+
+    public function test_teaching_rows_skip_a_hidden_block_and_learners(): void {
+        global $DB;
+        $this->setup_site();
+        $gen = $this->getDataGenerator();
+        $tutor = $gen->create_user();
+        $course = $this->create_course('Hidden block course');
+        $gen->enrol_user($tutor->id, $course->id, 'editingteacher');
+        $learner = $gen->create_user();
+        $gen->enrol_user($learner->id, $course->id, 'student');
+        $instance = $DB->get_record('block_instances', [
+            'blockname' => 'studyplan',
+            'parentcontextid' => \context_course::instance($course->id)->id,
+        ]);
+
+        $this->setUser($learner);
+        $this->assertSame([], dashboard::teaching_rows());
+
+        $this->setUser($tutor);
+        $this->assertCount(1, dashboard::teaching_rows());
+        $DB->insert_record('block_positions', [
+            'blockinstanceid' => $instance->id,
+            'contextid' => $instance->parentcontextid,
+            'pagetype' => 'course-view-topics',
+            'subpage' => '',
+            'visible' => 0,
+            'region' => 'side-pre',
+            'weight' => 0,
+        ]);
+        $this->assertSame([], dashboard::teaching_rows());
+    }
+
+    public function test_teaching_rows_count_only_the_tutors_groups_in_separate_groups(): void {
+        $this->setup_site();
+        $gen = $this->getDataGenerator();
+        $course = $this->create_course('Grouped course', ['groupmode' => SEPARATEGROUPS, 'groupmodeforce' => 1]);
+        $mine = $gen->create_group(['courseid' => $course->id]);
+        $other = $gen->create_group(['courseid' => $course->id]);
+        $tutor = $gen->create_user();
+        $gen->enrol_user($tutor->id, $course->id, 'teacher');
+        $gen->create_group_member(['groupid' => $mine->id, 'userid' => $tutor->id]);
+        foreach ([$mine, $other] as $group) {
+            $learner = $gen->create_user();
+            $gen->enrol_user($learner->id, $course->id, 'student');
+            $gen->create_group_member(['groupid' => $group->id, 'userid' => $learner->id]);
+            $this->create_plan($course, $learner, 2);
+        }
+        $this->setUser($tutor);
+
+        $row = dashboard::teaching_rows()[0];
+
+        $this->assertSame(1, $row['learners']);
+        $this->assertSame(1, $row['plans']);
+        $this->assertSame(1, $row['behind']);
+    }
 }

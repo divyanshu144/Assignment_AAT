@@ -131,7 +131,7 @@ final class overview {
     }
 
     /**
-     * How many learners in the tutor's view have a plan, and how many of those are behind.
+     * How many learners are in the tutor's view, how many of them have a plan, and how many of those are behind.
      *
      * Same learners and group rules as {@see self::rows()} with the "all" filter, but only learners who
      * have a plan are summarised: everyone else cannot be behind, so they cost nothing. Behind still
@@ -139,7 +139,7 @@ final class overview {
      *
      * @param \stdClass $course The course.
      * @param int $groupid Group to count, 0 for all participants.
-     * @return int[] The 'plans' and 'behind' counts.
+     * @return int[] The 'learners', 'plans' and 'behind' counts.
      */
     public static function plan_counts(\stdClass $course, int $groupid): array {
         $learners = self::learners($course, $groupid, 'u.id');
@@ -151,7 +151,7 @@ final class overview {
                 $behind++;
             }
         }
-        return ['plans' => count($holders), 'behind' => $behind];
+        return ['learners' => count($learners), 'plans' => count($holders), 'behind' => $behind];
     }
 
     /**

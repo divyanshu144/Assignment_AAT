@@ -39,7 +39,8 @@
     * catchuptext - The catch-up help line, empty unless the learner is behind
     * replanaction, actionurl, sesskey - The re-plan button's form (it posts to the full-plan page's own action)
     * hasupnext, upnext - The next things to do, as activity_item rows
-    * plans, behind, canviewreports, overviewurl, canmanagetimes, timesurl - The teacher view
+    * plans, behind, showbehind, canviewreports, overviewurl, canmanagetimes, timesurl - The teacher view (plans is
+      "2 of 3 learners have a plan", or "No learners yet" with showbehind false)
 
     Example context (json):
     {
@@ -78,7 +79,7 @@
     {{/noplan}}
 
     {{#isteacher}}
-        <p class="mb-3">{{plans}} &middot; {{behind}}</p>
+        <p class="mb-3">{{plans}}{{#showbehind}} &middot; {{behind}}{{/showbehind}}</p>
         <ul class="list-unstyled mb-0">
             {{#canviewreports}}
                 <li class="mb-1"><a href="{{overviewurl}}">{{#str}} classoverview, block_studyplan {{/str}}</a></li>

@@ -33,7 +33,7 @@ class block_content implements \renderable, \templatable {
     /** @var summary|null The learner's summary, or null in the teacher view. */
     private ?summary $summary;
 
-    /** @var array|null Teacher view data (plans, behind, viewreports, managetimes), or null for learners. */
+    /** @var array|null Teacher view data (learners, plans, behind, viewreports, managetimes), or null for learners. */
     private ?array $teacher;
 
     /**
@@ -41,7 +41,7 @@ class block_content implements \renderable, \templatable {
      *
      * @param \stdClass $course The course.
      * @param summary|null $summary The learner's summary; null for the teacher view.
-     * @param array|null $teacher For the teacher view: 'plans' and 'behind' counts, and the
+     * @param array|null $teacher For the teacher view: 'learners', 'plans' and 'behind' counts, and the
      *                            'viewreports' and 'managetimes' flags for the links to show.
      */
     public function __construct(\stdClass $course, ?summary $summary, ?array $teacher = null) {
@@ -81,14 +81,34 @@ class block_content implements \renderable, \templatable {
      */
     private function export_teacher(\stdClass $data, int $courseid): void {
         $teacher = $this->teacher;
-        $plans = (int) $teacher['plans'];
-        $behind = (int) $teacher['behind'];
-        $data->plans = get_string($plans === 1 ? 'teacher_plans_one' : 'teacher_plans', 'block_studyplan', $plans);
-        $data->behind = get_string($behind === 1 ? 'teacher_behind_one' : 'teacher_behind', 'block_studyplan', $behind);
+        foreach (self::class_counts_text($teacher) as $key => $value) {
+            $data->$key = $value;
+        }
         $data->canviewreports = !empty($teacher['viewreports']);
         $data->overviewurl = (new \moodle_url('/blocks/studyplan/overview.php', ['courseid' => $courseid]))->out(false);
         $data->canmanagetimes = !empty($teacher['managetimes']);
         $data->timesurl = (new \moodle_url('/blocks/studyplan/times.php', ['courseid' => $courseid]))->out(false);
+    }
+
+    /**
+     * The tutor's one-line class summary, for the course page block and the Dashboard: "2 of 3 learners have a
+     * plan · 1 is behind", or "No learners yet" (with no behind part) when there is nobody to count.
+     *
+     * @param array $counts The 'learners', 'plans' and 'behind' counts, from overview::plan_counts().
+     * @return array The template values: plans (text), behind (text) and showbehind.
+     */
+    public static function class_counts_text(array $counts): array {
+        $learners = (int) $counts['learners'];
+        $behind = (int) $counts['behind'];
+        if ($learners === 0) {
+            return ['plans' => get_string('teacher_nolearners', 'block_studyplan'), 'behind' => '', 'showbehind' => false];
+        }
+        $a = (object) ['plans' => (int) $counts['plans'], 'learners' => $learners];
+        return [
+            'plans' => get_string($learners === 1 ? 'teacher_plansof_one' : 'teacher_plansof', 'block_studyplan', $a),
+            'behind' => get_string($behind === 1 ? 'teacher_behind_one' : 'teacher_behind', 'block_studyplan', $behind),
+            'showbehind' => true,
+        ];
     }
 
     /**

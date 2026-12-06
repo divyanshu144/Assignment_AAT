@@ -103,6 +103,8 @@ class block_studyplan extends block_base {
             if (!$viewreports && !$managetimes) {
                 return $this->content;
             }
+            // The tutor is not studying the course, so the block is not "My" study plan for them.
+            $this->title = get_string('blocktitle_tutor', 'block_studyplan');
             $content = new \block_studyplan\output\block_content($course, null, [
                 'viewreports' => $viewreports,
                 'managetimes' => $managetimes,
@@ -135,10 +137,14 @@ class block_studyplan extends block_base {
         if (!isloggedin() || isguestuser()) {
             return $this->content;
         }
-        $rows = $this->page->context->contextlevel === CONTEXT_USER
-            ? \block_studyplan\local\dashboard::rows((int) $USER->id)
-            : [];
-        $content = new \block_studyplan\output\dashboard_content($rows);
+        $ownpage = $this->page->context->contextlevel === CONTEXT_USER;
+        $rows = $ownpage ? \block_studyplan\local\dashboard::rows((int) $USER->id) : [];
+        $teaching = $ownpage ? \block_studyplan\local\dashboard::teaching_rows() : [];
+        if ($teaching && !$rows) {
+            // Someone who only teaches has no study plan of their own.
+            $this->title = get_string('blocktitle_tutor', 'block_studyplan');
+        }
+        $content = new \block_studyplan\output\dashboard_content($rows, $teaching);
         $this->content->text = $this->page->get_renderer('block_studyplan')->render($content);
         return $this->content;
     }

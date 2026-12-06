@@ -65,11 +65,11 @@ You do not need any technical skills to set this up. Each step takes a minute or
 1. Open your course and turn **Edit mode** on.
 2. Click **Add a block** and choose **Study Plan**.
 
-Learners will now see the block, titled **My Study Plan**, on the course page. It sits in the right-hand block drawer, which Moodle closes by default for new users, so if you cannot see it, open the drawer with the button at the top right of the page. You will see a short summary (how many learners have a plan and how many are behind) and links to the class tools.
+Learners will now see the block, titled **My Study Plan**, on the course page. It sits in the right-hand block drawer, which Moodle closes by default for new users, so if you cannot see it, open the drawer with the button at the top right of the page. You see the same block titled **Class Study Plans**, with a short summary (for example "2 of 3 learners have a plan · 1 is behind", so you can see at a glance if someone has not started) and links to the class tools.
 
 ### 2. Suggest hours per week (optional)
 
-1. In the block's menu, choose **Configure My Study Plan block**.
+1. In the block's menu, choose **Configure Class Study Plans block**.
 2. Type a number in **Suggested hours per week** (1 to 40, half hours are fine, for example `6.5`) and save.
 
 This is only the starting number in the learner's setup form. They can change it, and it does not change plans learners have already made.
@@ -100,6 +100,8 @@ Click **Class overview** in the block. For each learner you can see whether they
 Use the buttons at the top to show **All**, **Behind** or **No plan yet**. Learners who are furthest behind are listed first. If your course uses separate groups, you only see learners in your own groups, and a group picker appears at the top of the page.
 
 Nothing about a learner's plan can be changed from this page.
+
+**On your Dashboard.** If you add the Study Plan block to your Dashboard (or your site shows it there), it is titled **Class Study Plans** and lists each course you teach that has the block, with how many of its learners have a plan and how many are behind. Courses with the most learners behind come first, and each course name opens its class overview.
 
 **Download the class overview.** Under the table, pick a format (CSV, Excel and so on) and click **Download**. The file has the same learners as the table: it follows the button you have chosen (All, Behind or No plan yet) and your groups. The columns are learner, plan, exam date, status, progress and last completed.
 

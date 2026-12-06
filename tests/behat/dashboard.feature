@@ -46,6 +46,20 @@ Feature: A learner sees their study plans on the Dashboard
     And I should see "Next: Notes 1" in the "My Study Plan" "block"
     And I should not see "Create my plan" in the "My Study Plan" "block"
 
+  Scenario: A tutor sees a class summary for each course they teach on the Dashboard
+    Given the following "block_studyplan > plans" exist:
+      | course | user     | hours | weeksago |
+      | C1     | student1 | 5     | 2        |
+    And I log in as "teacher1"
+    And I turn editing mode on
+    When I add the "My Study Plan" block
+    Then I should see "Course 1" in the "Class Study Plans" "block"
+    And I should see "1 of 1 learner has a plan" in the "Class Study Plans" "block"
+    And I should see "1 is behind" in the "Class Study Plans" "block"
+    And I should not see "Create my plan" in the "Class Study Plans" "block"
+    When I click on "Course 1" "link" in the "Class Study Plans" "block"
+    Then I should see "Alice Learner" in the "Alice Learner" "table_row"
+
   Scenario: The Dashboard shows progress and status once there is a plan
     Given the following "block_studyplan > plans" exist:
       | course | user     | hours | weeksago |
@@ -61,8 +75,9 @@ Feature: A learner sees their study plans on the Dashboard
     When I click on "Course 1" "link" in the "My Study Plan" "block"
     Then I should see "Your study plan"
 
-  Scenario: Someone who is not a learner anywhere is told what the block shows
-    Given I log in as "teacher1"
+  Scenario: Someone who neither studies nor teaches a course with the block is told what it shows
+    # The admin is not enrolled in any course (teacher1 now sees a class summary for Course 1).
+    Given I log in as "admin"
     And I turn editing mode on
     When I add the "My Study Plan" block
     Then I should see "This shows your study plans for courses you're studying." in the "My Study Plan" "block"

@@ -31,16 +31,16 @@ Feature: A tutor sets study times and sees how the class is doing
     Given I am on the "Course 1" course page logged in as teacher1
     And I turn editing mode on
     When I add the "My Study Plan" block
-    Then I should see "Class overview" in the "My Study Plan" "block"
-    And I should see "Set study times" in the "My Study Plan" "block"
-    And I should see "0 learners have a plan" in the "My Study Plan" "block"
+    Then I should see "Class overview" in the "Class Study Plans" "block"
+    And I should see "Set study times" in the "Class Study Plans" "block"
+    And I should see "0 of 3 learners have a plan" in the "Class Study Plans" "block"
 
   Scenario: A tutor sets every page to 25 minutes with Apply to all
     Given the following "blocks" exist:
       | blockname | contextlevel | reference | pagetypepattern | defaultregion |
       | studyplan | Course       | C1        | course-view-*   | side-pre      |
     And I am on the "Course 1" course page logged in as teacher1
-    When I click on "Set study times" "link" in the "My Study Plan" "block"
+    When I click on "Set study times" "link" in the "Class Study Plans" "block"
     Then the page title should contain "Study times: Course 1"
     And I should see "Course 1" in the "h1" "css_element"
     And I should see "Study times" in the "h2" "css_element"
@@ -61,7 +61,7 @@ Feature: A tutor sets study times and sees how the class is doing
       | blockname | contextlevel | reference | pagetypepattern | defaultregion |
       | studyplan | Course       | C1        | course-view-*   | side-pre      |
     And I am on the "Course 1" course page logged in as teacher1
-    And I click on "Set study times" "link" in the "My Study Plan" "block"
+    And I click on "Set study times" "link" in the "Class Study Plans" "block"
     And I set the following fields to these values:
       | Activity type            | Page (3) |
       | Minutes for each activity | 25       |
@@ -83,7 +83,7 @@ Feature: A tutor sets study times and sees how the class is doing
       | blockname | contextlevel | reference | pagetypepattern | defaultregion |
       | studyplan | Course       | C1        | course-view-*   | side-pre      |
     And I am on the "Course 1" course page logged in as teacher1
-    And I click on "Set study times" "link" in the "My Study Plan" "block"
+    And I click on "Set study times" "link" in the "Class Study Plans" "block"
     When I set the field "Notes 1 (Page, default 20 min)" to "abc"
     And I press "Save changes"
     Then I should see "Enter a whole number of minutes from 0 to"
@@ -97,7 +97,7 @@ Feature: A tutor sets study times and sees how the class is doing
       | course | user     | hours |
       | C1     | student1 | 5     |
     And I am on the "Course 1" course page logged in as teacher1
-    When I click on "Class overview" "link" in the "My Study Plan" "block"
+    When I click on "Class overview" "link" in the "Class Study Plans" "block"
     Then the page title should contain "Class overview: Course 1"
     And I should see "Course 1" in the "h1" "css_element"
     And I should see "Class overview" in the "h2" "css_element"
@@ -118,9 +118,9 @@ Feature: A tutor sets study times and sees how the class is doing
       | C1     | student1 | 5     | 0        |
       | C1     | student2 | 5     | 2        |
     And I am on the "Course 1" course page logged in as teacher1
-    Then I should see "2 learners have a plan" in the "My Study Plan" "block"
-    And I should see "1 is behind" in the "My Study Plan" "block"
-    When I click on "Class overview" "link" in the "My Study Plan" "block"
+    Then I should see "2 of 3 learners have a plan" in the "Class Study Plans" "block"
+    And I should see "1 is behind" in the "Class Study Plans" "block"
+    When I click on "Class overview" "link" in the "Class Study Plans" "block"
     And I follow "Behind"
     Then I should see "Ben Learner"
     And I should see "behind" in the "Ben Learner" "table_row"
@@ -131,7 +131,7 @@ Feature: A tutor sets study times and sees how the class is doing
       | blockname | contextlevel | reference | pagetypepattern | defaultregion |
       | studyplan | Course       | C1        | course-view-*   | side-pre      |
     And I am on the "Course 1" course page logged in as teacher1
-    When I click on "Class overview" "link" in the "My Study Plan" "block"
+    When I click on "Class overview" "link" in the "Class Study Plans" "block"
     Then I should see "Download the class overview as"
     And "Download the class overview as" "select" should exist
     And "Download" "button" should exist
@@ -147,7 +147,7 @@ Feature: A tutor sets study times and sees how the class is doing
       | C1     | student1 | 5     | 0        |
       | C1     | student2 | 5     | 2        |
     And I am on the "Course 1" course page logged in as teacher1
-    When I click on "Class overview" "link" in the "My Study Plan" "block"
+    When I click on "Class overview" "link" in the "Class Study Plans" "block"
     And I follow "Message learners who are behind (1)"
     Then I should see "Message learners who are behind" in the "h2" "css_element"
     And I should see "This message will be sent to 1 learner."
@@ -168,7 +168,7 @@ Feature: A tutor sets study times and sees how the class is doing
       | course | user     | hours | weeksago |
       | C1     | student1 | 5     | 0        |
     And I am on the "Course 1" course page logged in as teacher1
-    When I click on "Class overview" "link" in the "My Study Plan" "block"
+    When I click on "Class overview" "link" in the "Class Study Plans" "block"
     Then I should see "Alice Learner"
     And I should not see "Message learners who are behind"
 
@@ -180,7 +180,7 @@ Feature: A tutor sets study times and sees how the class is doing
       | course | user     | hours | weeksago |
       | C1     | student2 | 5     | 2        |
     And I am on the "Course 1" course page logged in as teacher1
-    And I click on "Class overview" "link" in the "My Study Plan" "block"
+    And I click on "Class overview" "link" in the "Class Study Plans" "block"
     And I follow "Message learners who are behind (1)"
     And the following config values are set as admin:
       | messaging | 0 |
@@ -204,7 +204,7 @@ Feature: A tutor sets study times and sees how the class is doing
       | course | user     | hours | weeksago |
       | C1     | student1 | 5     | 0        |
     And I am on the "Course 1" course page logged in as teacher1
-    And I click on "Set study times" "link" in the "My Study Plan" "block"
+    And I click on "Set study times" "link" in the "Class Study Plans" "block"
     And I set the field "Notes 1 (Page, default 20 min)" to "33"
     And I press "Save changes"
     When I am on the "Course 1" "reset" page
@@ -220,7 +220,7 @@ Feature: A tutor sets study times and sees how the class is doing
     And I should not see "On track" in the "My Study Plan" "block"
     When I log out
     And I am on the "Course 1" course page logged in as teacher1
-    And I click on "Set study times" "link" in the "My Study Plan" "block"
+    And I click on "Set study times" "link" in the "Class Study Plans" "block"
     Then the field "Notes 1 (Page, default 20 min)" matches value "33"
 
   @javascript
@@ -255,7 +255,7 @@ Feature: A tutor sets study times and sees how the class is doing
       | course | user     | hours | weeksago |
       | C1     | student1 | 5     | 2        |
     When I am on the "Course 1" course page logged in as teacher1
-    Then I should see "1 is behind" in the "My Study Plan" "block"
+    Then I should see "1 is behind" in the "Class Study Plans" "block"
     And the page should meet accessibility standards
 
   @javascript @accessibility
@@ -264,7 +264,7 @@ Feature: A tutor sets study times and sees how the class is doing
       | blockname | contextlevel | reference | pagetypepattern | defaultregion |
       | studyplan | Course       | C1        | course-view-*   | side-pre      |
     And I am on the "Course 1" course page logged in as teacher1
-    When I click on "Set study times" "link" in the "My Study Plan" "block"
+    When I click on "Set study times" "link" in the "Class Study Plans" "block"
     Then I should see "Study times" in the "h2" "css_element"
     And the page should meet accessibility standards
 
@@ -278,7 +278,7 @@ Feature: A tutor sets study times and sees how the class is doing
       | C1     | student1 | 5     | 0        |
       | C1     | student2 | 5     | 2        |
     And I am on the "Course 1" course page logged in as teacher1
-    When I click on "Class overview" "link" in the "My Study Plan" "block"
+    When I click on "Class overview" "link" in the "Class Study Plans" "block"
     Then I should see "Message learners who are behind (1)"
     And I should see "Ben Learner" in the "Ben Learner" "table_row"
     And the page should meet accessibility standards

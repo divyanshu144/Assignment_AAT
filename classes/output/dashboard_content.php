@@ -27,13 +27,18 @@ class dashboard_content implements \renderable, \templatable {
     /** @var array[] The rows, from \block_studyplan\local\dashboard::rows(). */
     private array $rows;
 
+    /** @var array[] The courses the user teaches, from \block_studyplan\local\dashboard::teaching_rows(). */
+    private array $teaching;
+
     /**
      * Constructor.
      *
      * @param array[] $rows The rows, from \block_studyplan\local\dashboard::rows().
+     * @param array[] $teaching The courses the user teaches, from \block_studyplan\local\dashboard::teaching_rows().
      */
-    public function __construct(array $rows) {
+    public function __construct(array $rows, array $teaching = []) {
         $this->rows = $rows;
+        $this->teaching = $teaching;
     }
 
     /**
@@ -45,6 +50,16 @@ class dashboard_content implements \renderable, \templatable {
     public function export_for_template(\renderer_base $output): \stdClass {
         $data = new \stdClass();
         $data->hascourses = !empty($this->rows);
+        $data->hasteaching = !empty($this->teaching);
+        // A heading is only needed to tell the two lists apart.
+        $data->teachingheading = $data->hascourses && $data->hasteaching;
+        $data->teaching = [];
+        foreach ($this->teaching as $row) {
+            $data->teaching[] = [
+                'name' => $row['coursename'],
+                'url' => $row['url'],
+            ] + block_content::class_counts_text($row);
+        }
         $data->courses = [];
         foreach ($this->rows as $row) {
             $data->courses[] = [

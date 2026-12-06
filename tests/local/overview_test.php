@@ -362,6 +362,7 @@ final class overview_test extends \advanced_testcase {
 
         $counts = overview::plan_counts($this->course, 0);
 
+        $this->assertSame(count($rows), $counts['learners']);
         $this->assertSame(3, $counts['plans']);
         $this->assertSame(2, $counts['behind']);
         $this->assertSame(count(array_filter($rows, fn(array $row) => $row['hasplan'])), $counts['plans']);
@@ -390,9 +391,10 @@ final class overview_test extends \advanced_testcase {
         [$course, $groupa, $groupb] = $this->setup_groups(SEPARATEGROUPS);
         $this->login_teacher_in_group($course, $groupa, 'teacher');
 
-        $this->assertSame(['plans' => 1, 'behind' => 0], overview::plan_counts($course, 0));
-        $this->assertSame(['plans' => 1, 'behind' => 0], overview::plan_counts($course, (int) $groupa->id));
-        $this->assertSame(['plans' => 0, 'behind' => 0], overview::plan_counts($course, (int) $groupb->id));
+        // Group A has two learners, one with a plan. Group B is not the teacher's, so nobody there is counted.
+        $this->assertSame(['learners' => 2, 'plans' => 1, 'behind' => 0], overview::plan_counts($course, 0));
+        $this->assertSame(['learners' => 2, 'plans' => 1, 'behind' => 0], overview::plan_counts($course, (int) $groupa->id));
+        $this->assertSame(['learners' => 0, 'plans' => 0, 'behind' => 0], overview::plan_counts($course, (int) $groupb->id));
     }
 
     public function test_plan_counts_do_no_summary_work_for_learners_without_a_plan(): void {
