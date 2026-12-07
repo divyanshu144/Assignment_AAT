@@ -211,7 +211,9 @@ Notes:
 
 ## Code layout
 
-Why it is built this way: see [docs/design.md](docs/design.md).
+![How the Study Plan block works: Moodle data is read by activity_source and the repositories, plan_service works out progress using the pure planner, and a summary object is rendered by Mustache templates into the learner and tutor screens. Ticking a box saves through Moodle's own completion web service, then fetches fresh figures.](docs/architecture.png)
+
+Data flows one way, left to right; ticking a box is the only loop. Why it is built this way: see [docs/design.md](docs/design.md).
 
 ```
 block_studyplan.php        the block (course page: learner or teacher view; Dashboard: list of courses)
@@ -235,18 +237,6 @@ db/                        tables (install.xml), capabilities, message provider,
 ```
 
 Permissions: `block/studyplan:plan` (students), `block/studyplan:managetimes` (editing teachers, managers), `block/studyplan:viewreports` (teachers, editing teachers, managers) and `block/studyplan:addinstance` (editing teachers, managers), and `block/studyplan:myaddinstance` (every signed-in user, so learners can add the block to their own Dashboard).
-
-## Known limitations
-
-- **Class size.** The class overview and the teacher's block each work out one summary per learner on every page view. Completion for the whole class is read in one query, but each learner still costs a few more (their plan and Moodle's own access checks). That is fine for ordinary class sizes. For very large courses, stored results would be better.
-- **Hidden activities** are not listed on the study times page, so a tutor cannot set a time for an activity until it is visible. Hidden activities are also kept out of every learner's plan.
-- **Locked activities.** Only activities the learner can currently open are included. Courses that unlock chapters in sequence will see activities join the plan (under "New in this course") once they unlock.
-- **Study times and plans.** A tutor's change to study times updates a learner's progress straight away, but moves activities between weeks only when that learner re-plans.
-- **Reminders and opt-in timing.** Reminders depend on Moodle's cron running (the task runs hourly, at five past). A learner who turns the reminder on part-way through a week gets that week's reminder within the hour, not the following Monday, because the Monday 7am time has already passed.
-- **Automatic test runs.** The GitHub Actions workflow in `.github/workflows/ci.yml` only runs once the repository is pushed to GitHub, so the badge at the top shows nothing useful until then.
-- **Dashboard.** It shows only courses that are visible to the learner, where they are enrolled with permission to have a plan (normally students) and the Study Plan block is shown (not hidden) on the course page. It is a summary with no tick boxes.
-- **Demo script.** See the limits in the Demo course section above.
-- **Moodle version.** Developed and tested on Moodle 4.5 and 5.3 (PHPUnit and Behat on both). On 4.5 the plugin folder is `blocks/studyplan`; on 5.x it is `public/blocks/studyplan`.
 
 ## Future improvements
 
